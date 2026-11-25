@@ -559,3 +559,41 @@ struct CheckShape: Shape {
         return p
     }
 }
+
+/// A number that rolls its digits when it changes: each changed character slides in from below
+/// while the old one slides out (offset and opacity, composited by Core Animation). Not
+/// `contentTransition(.numericText)`: that blurs every glyph on the main thread for each frame of
+/// the roll, about 120 ms of the main thread per change for a display-size total (measured, see
+/// `docs/MILESTONES.md`, "Tactile port"). Unchanged characters stay still; Reduce Motion: no roll.
+struct RollingNumber: View {
+    let text: String
+    let role: DS.TextStyle
+    /// Spacing taken from a group separator's cell (the mono gives it a whole cell), split before
+    /// and after so the separator stays centred.
+    var separatorKern: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let chars = Array(text)
+        HStack(spacing: 0) {
+            // Slots counted from the right, so units stay units when the number grows a digit.
+            ForEach(0..<chars.count, id: \.self) { i in
+                let ch = chars[i]
+                Text(String(ch))
+                    .dsText(role, .number)
+                    // The separator's cell is narrowed by negative padding, so the digits keep their
+                    // whole glyphs.
+                    .padding(.horizontal, ch.isNumber ? 0 : separatorKern / 2)
+                    .id("\(chars.count - i)-\(ch)")
+                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
+                                            removal: .move(edge: .top).combined(with: .opacity)))
+            }
+        }
+        // Clipped above and below only, so a digit rolls in from under the line without the
+        // glyphs' side bearings being cut.
+        .mask(Rectangle().padding(.horizontal, -DS.Space.m))
+        .animation(reduceMotion ? nil : DS.Motion.roll, value: text)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+}

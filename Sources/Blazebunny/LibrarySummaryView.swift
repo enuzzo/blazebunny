@@ -96,31 +96,13 @@ struct LibrarySummaryView: View {
             // Number and unit read as one phrase on one baseline. The mono's separator takes a
             // whole character cell, so it is pulled in to keep "23.193" from reading as "23 . 193".
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
-                Text(Self.tightened(s.total.formatted(), kern: -0.3 * DS.TextStyle.display.size))
-                    .dsText(.display, .number)
-                    // The total rolls its digits when it changes (a scan, a filter).
-                    .contentTransition(.numericText(value: Double(s.total)))
-                    .animation(DS.Motion.roll, value: s.total)
+                // The total rolls its digits when it changes (a scan, a filter).
+                RollingNumber(text: s.total.formatted(), role: .display, separatorKern: -0.3 * DS.TextStyle.display.size)
                 Text(s.total == 1 ? "image" : "images")
                     .dsText(.body)
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    /// A number with its group separators pulled in. The mono gives a separator a whole
-    /// character cell; the squeeze is split before and after it so the dot stays centred
-    /// in the narrower gap instead of touching the next digit.
-    static func tightened(_ number: String, kern: CGFloat) -> AttributedString {
-        let chars = Array(number)
-        var out = AttributedString()
-        for (i, ch) in chars.enumerated() {
-            var piece = AttributedString(String(ch))
-            let nextIsSeparator = i + 1 < chars.count && !chars[i + 1].isNumber
-            if !ch.isNumber || nextIsSeparator { piece.kern = kern / 2 }
-            out += piece
-        }
-        return out
     }
 
     var details: some View {

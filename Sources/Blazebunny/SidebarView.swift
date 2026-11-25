@@ -158,7 +158,9 @@ struct SidebarView: View {
                 if lib.isGhost {
                     RoundedRectangle(cornerRadius: DS.Radius.medium, style: .continuous)
                         .strokeBorder((selected ? DS.Tint.ghostInk : DS.Tint.ghost).opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                        .padding(.horizontal, -DS.Space.xs)
+                        // The same outset as the ivory key (`SidebarRowChrome`), so icon and text get air.
+                        .padding(.horizontal, -DS.Space.s)
+                        .padding(.vertical, 1)
                 }
             }
             // Double click and slow click rename; both are only watched, never intercepted.

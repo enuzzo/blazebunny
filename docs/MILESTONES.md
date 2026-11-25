@@ -644,6 +644,45 @@ not "four times less".
   leave them as they are.
 - 12 files at once on a solid-state disk (it was 6): keep, or cap lower on laptops.
 
+## Tactile port: speed check (2026-11-25)
+
+`--bench` on a generated folder of 12 000 small PNGs (`--ghost`, so every run starts with a first scan
+and the phases start once it is done), window 1803 x 1216 on a 2x 60 Hz display, release builds. "Before"
+is 146da78 (the last commit before the Tactile language), "first port" is 143e6de, "after" is this
+change; 3 to 4 runs each, alternated. Main-thread CPU per phase; stalls are waits over 8.3 ms.
+
+| What | Before | First port | After |
+|---|---|---|---|
+| Folder / whole library | 58 to 87 / 51 to 72 ms | 145 to 185 / 147 to 178 ms | 98 to 124 / 102 to 123 ms |
+| Filter by source on / off | 27 to 33 / 23 to 29 ms (1 to 2 stalls) | 203 to 234 / 194 to 253 ms (2 to 27) | 86 to 103 / 75 to 92 ms (0 to 2) |
+| Search, common word / clear | 44 to 58 / 37 to 46 ms | 256 to 282 / 221 to 256 ms (6 to 29 stalls) | 82 to 87 / 72 to 76 ms (1) |
+| Arrow key held, 60 images | 629 to 804 ms, 7 to 12 stalls | 707 to 884 ms, 13 to 26 | 585 to 760 ms, 13 to 21 |
+| Twelve slow selection steps | 226 to 280 ms | 407 to 480 ms | 360 to 371 ms |
+| Sidebar open or close (each) | 30 to 148 ms | 32 to 187 ms | 105 to 165 ms |
+| Fast scroll / fling back | 800 to 938 / 536 to 582 ms | 912 to 983 / 290 to 608 ms | 709 to 872 / 521 to 534 ms |
+| Size slider dragged | 346 to 388 ms | 371 to 400 ms | 334 to 385 ms |
+| Memory after the bench | 162 to 225 MB | 214 to 263 MB | 257 to 305 MB |
+
+What the first port cost, found with `sample` and by switching pieces off one at a time:
+
+- [x] **Rolling digits** (`contentTransition(.numericText)`). SwiftUI draws the roll on the main thread,
+      in Core Graphics, blurring every glyph for every frame. The summary's 40 pt total alone cost about
+      120 ms of the main thread per filter change; the header subtitle, the status bar, the gauge and the
+      share bars added the rest. The total now rolls with `RollingNumber` (each changed digit slides in,
+      offset and opacity composited by Core Animation); the others change in place.
+- [x] **The gauge animated again on every change** (0.6 s of redrawing the summary). It now draws itself
+      once, as the charts rule says, and moves at once afterwards.
+- Not the cause, measured: the shell gradient, the well's inner shadow and the card's shadow (switching
+  all three off changed nothing).
+
+Still open:
+
+- [ ] Folder, filter and search cost about 40 to 60 ms more of the main thread than before (no stalls
+      to speak of): the summary's charts lay out again on every change. A slow selection step costs about
+      8 ms more and the sidebar toggle more too; `sample` shows ordinary SwiftUI layout and rendering
+      spread over the inspector, no single cause.
+- [ ] Memory after the bench is about 80 MB higher.
+
 ## Themes (owner, 2026-11-17)
 
 - [ ] Preferences > Appearance: **Accent theme** with System (default), Neon (Griddo's lime and magenta),

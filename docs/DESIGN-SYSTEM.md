@@ -21,7 +21,12 @@ replaces the dark frosted-glass language. What the owner asked for and why:
   Copy Prompt), the selection ring, the tip of a chart, the scan beam. Set on the window with `.tint`.
 - **Radii: "medium" like shadcn.** The reference's corners were too round: 8 for controls and cells,
   6 for a key inside a track, 12 for cards and wells, 14 for the window; discs only for dots; no capsules.
-- **Numbers stay type.** Space Mono; a number that changes rolls its digits (`numericText`). The owner
+- **Numbers stay type.** Space Mono; the summary's big total rolls its digits when it changes
+  (`RollingNumber`: each changed digit slides in, composited by Core Animation). Other numbers change
+  in place: `numericText` blurs every glyph on the main thread for each frame of the roll, and with
+  a dozen rolling texts a filter change cost 200 ms of the main thread instead of 30 (measured
+  2026-11-25, `docs/MILESTONES.md`, "Tactile port"). It stays only on the sidebar counts and the
+  first-scan count, which change during a scan, not on every filter. The owner
   tried dot-matrix numerals (bitmap, then a sampled rounded font, rolling and snapping) and dropped them:
   too much motion, not credible, "not for the sake of it".
 - **Dots are only for activity**, and each animation must tell what is happening: the status bar panel

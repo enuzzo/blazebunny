@@ -74,7 +74,9 @@ Current plan: `docs/superpowers/plans/2026-11-16-blazebunny-m1.md`.
   literal size, or `.monospacedDigit()`. It falls back to the system font when the
   Preferences switch is off. Before adding or changing a size, read
   `docs/DESIGN-SYSTEM.md` (the scale, why, and where to look) and update it with the reason.
-  A number that changes rolls its digits (`contentTransition(.numericText)`).
+  The summary's total rolls its digits when it changes (`RollingNumber`). Never
+  `contentTransition(.numericText)` on text that changes with every filter: it blurs each glyph
+  on the main thread for every frame (about 120 ms per change for the display total, measured).
 - **Motion** is short and purposeful: micro-motion under 0.5 s (keys sink when pressed, the ivory
   key springs in, copy confirms in place, charts draw themselves once). Respect Reduce Motion.
   Never animate during fast scroll.

@@ -38,7 +38,6 @@ struct GaugeChart: View {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text((value * 100).formatted(.number.precision(.fractionLength(1))))
                         .dsText(.display, .number)
-                        .contentTransition(.numericText(value: value))
                     Text("%").dsText(.body, .number).foregroundStyle(.secondary)
                 }
                 Text(caption).dsText(.meta).foregroundStyle(.secondary).lineLimit(1)
@@ -49,7 +48,9 @@ struct GaugeChart: View {
         .onAppear {
             if reduceMotion { shown = value } else { withAnimation(.easeOut(duration: 1.2)) { shown = value } }
         }
-        .onChange(of: value) { _, v in withAnimation(reduceMotion ? nil : .easeOut(duration: 0.6)) { shown = v } }
+        // Drawn once: a later change (a filter, a scan) moves it at once. Animating it again on every
+        // change kept the main thread busy redrawing the whole summary (measured: about 40 ms a filter).
+        .onChange(of: value) { _, v in shown = v }
     }
 }
 
@@ -217,7 +218,6 @@ struct ShareBars: View {
                         Text(row.name).dsText(.label).lineLimit(1)
                         Spacer(minLength: DS.Space.s)
                         Text(row.count.formatted()).dsText(.label, .number)
-                            .contentTransition(.numericText(value: Double(row.count)))
                         Text("\(Int((100 * Double(row.count) / Double(total)).rounded()))%")
                             .dsText(.meta, .number).foregroundStyle(.secondary)
                             .frame(width: 32, alignment: .trailing)

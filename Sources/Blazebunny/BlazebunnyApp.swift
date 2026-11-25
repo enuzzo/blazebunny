@@ -340,8 +340,6 @@ struct PageHeader: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .fixedSize()
-                    .contentTransition(.numericText())
-                    .animation(DS.Motion.roll, value: subtitle)
             }
         }
     }
@@ -374,9 +372,9 @@ struct StatusBar: View {
                 Image(systemName: model.isOnline ? "externaldrive" : "externaldrive.badge.xmark")
                     .foregroundStyle(model.isOnline ? Color.secondary : DS.Tint.warning)
                     .help(model.isOnline ? "Folder connected" : "Folder not connected: browsing the cached index")
+                // No rolling digits here: the header's subtitle already rolls the same counts, and every
+                // rolling text costs the main thread a blur of its glyphs for each frame of the roll.
                 RichText(summary, .label)
-                    .contentTransition(.numericText())
-                    .animation(DS.Motion.roll, value: summary)
                 Spacer()
                 if let p = model.progress, p.phase != .done {
                     // Activity in dots: a beam finding files while listing and reading, thumbnails being made.

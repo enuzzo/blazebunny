@@ -49,6 +49,7 @@ struct SidebarRowContent<Icon: View, Title: View>: View {
     @ViewBuilder var icon: Icon
     @ViewBuilder var title: Title
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.rowSelected) private var selected
 
     var body: some View {
         HStack(spacing: 0) {
@@ -58,7 +59,7 @@ struct SidebarRowContent<Icon: View, Title: View>: View {
                     Button(action: onToggle) {
                         Image(systemName: "chevron.right")
                             .dsIcon(DS.Size.microIcon + 1, weight: .semibold)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(selected ? DS.Palette.ink2 : .secondary)
                             .rotationEffect(.degrees(expanded ? 90 : 0))
                             .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0.2), value: expanded)
                             .frame(width: DS.Size.sidebarChevron, height: DS.Size.sidebarRow)
@@ -69,12 +70,15 @@ struct SidebarRowContent<Icon: View, Title: View>: View {
                 }
             }
             .frame(width: DS.Size.sidebarChevron) }
+            // Icons are neutral (secondary); on the selected row's ivory key, icon and title turn ink.
             icon
                 .dsIcon(DS.Size.sidebarGlyph)
+                .foregroundStyle(selected ? DS.Palette.ink : .secondary)
                 .frame(width: DS.Size.sidebarIcon, alignment: .center)
             title
                 .dsText(.body)
-                .foregroundStyle(.primary)
+                .fontWeight(selected ? .semibold : .regular)
+                .foregroundStyle(selected ? DS.Palette.ink : .primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .padding(.leading, DS.Space.iconText)
@@ -92,10 +96,15 @@ struct SidebarRowContent<Icon: View, Title: View>: View {
 struct SidebarCount: View {
     let value: Int
     init(_ value: Int) { self.value = value }
+    @Environment(\.rowSelected) private var selected
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         Text(value.formatted())
             .dsText(.meta, .number)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(selected ? DS.Palette.ink2 : .secondary)
+            // A count that changes during a scan rolls its digits.
+            .contentTransition(.numericText(value: Double(value)))
+            .animation(reduceMotion ? nil : DS.Motion.roll, value: value)
     }
 }
 

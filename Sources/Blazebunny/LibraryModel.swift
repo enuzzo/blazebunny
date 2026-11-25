@@ -33,6 +33,8 @@ final class LibraryModel {
     /// What the current view holds (the whole library when no filter is on). Read from the index
     /// only while the inspector shows it (`summaryVisible`).
     private(set) var summary = LibrarySummary()
+    /// Images per month for the summary, oldest first, read with the summary.
+    private(set) var summaryMonths: [MonthCount] = []
     /// Set by the summary view while it is on screen.
     @ObservationIgnored var summaryVisible = false { didSet { if summaryVisible, !oldValue { loadSummary() } } }
     /// Which copy button was just used, shown as "Copied" for a moment.
@@ -583,9 +585,12 @@ final class LibraryModel {
         summaryTask = Task.detached(priority: .userInitiated) { [weak self] in
             let folder = q.folder.flatMap { try? lib.index.dirID(forPath: $0) } ?? nil
             guard !Task.isCancelled, let summary = try? lib.index.summary(filter: q.filter, search: q.text, folder: folder) else { return }
+            // Images per month for the summary's line chart (the same cached read as the Date popover).
+            let months = (try? lib.index.monthHistogram(filter: q.filter, search: q.text, folder: folder)) ?? []
             await MainActor.run {
-                guard let self, self.library === lib, self.query == q, summary != self.summary else { return }
-                self.summary = summary
+                guard let self, self.library === lib, self.query == q else { return }
+                if summary != self.summary { self.summary = summary }
+                if months != self.summaryMonths { self.summaryMonths = months }
             }
         }
     }

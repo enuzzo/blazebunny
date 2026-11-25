@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="en" data-accent="ember">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blazebunny mockup v3 — Tactile</title>
+<style>
+/*
+  Blazebunny v3: "Tactile" visual language.
+  Mood reference only (a third-party motion concept); nothing here is copied from it.
+  Flat graphite surfaces that feel raised or sunk, one ivory "key" for selection, one accent for the
+  primary action, tiny mono captions, medium radii (shadcn scale), no glow, no glass over the grid.
+  Show-off places (library statistics, activity, charts) speak in dots: a 5x7 dot-matrix numeral and
+  dot charts. Micro-motion is short, springy and only where something changed.
+  Fonts are the bundled Space Grotesk / Space Mono. No network, no libraries.
+*/
+@font-face { font-family: "Space Grotesk"; src: url("../../Resources/Fonts/SpaceGrotesk[wght].ttf"); font-weight: 300 700; }
+@font-face { font-family: "Space Mono"; src: url("../../Resources/Fonts/SpaceMono-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Space Mono"; src: url("../../Resources/Fonts/SpaceMono-Bold.ttf"); font-weight: 700; }
+
+:root {
+  /* Surfaces: page < well < shell < card < row */
+  --page: #050608;
+  --shell-a: #232427; --shell-b: #191a1d;
+  --well: #0a0b0d;
+  --well-edge: rgba(255,255,255,.04);
+  --card-a: #25262a; --card-b: #1d1e21;
+  --row: #232427;
+  --key-off-a: #1f2023; --key-off-b: #18191c;
+  --line: rgba(255,255,255,.07);
+  /* Text: primary / secondary. Tertiary is decoration only, never text. */
+  --text: #eef0f5;
+  --text-2: #9399a6;
+  --deco: #5d626d;
+  /* Unlit dot */
+  --dot-off: #2a2b30; --dot-off-well: #17181b;
+  /* Ivory key: selected state */
+  --ivory-a: #f6f1e7; --ivory-b: #d8d1c2; --ink: #17161a; --ink-2: #5e5a52;
+  /* Status */
+  --ok: #8ed6a0; --warn: #f57361; --ghost: #f2b861;
+  /* Sources (named only) */
+  --mj: #adb8ff; --sd: #8ed6a0; --cam: #7ccfe3; --unk: #5d626d;
+  /* Accent (themeable) */
+  --accent: #f26a21; --accent-hi: #ff8c4a; --on-accent: #1c0a00; --accent-text: #ff9d62;
+  /* Shape: shadcn scale, "medium" is the default for controls */
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 14px;
+  /* Depth */
+  --raise: inset 0 1px 0 rgba(255,255,255,.08), 0 1px 0 rgba(0,0,0,.65), 0 8px 16px -8px rgba(0,0,0,.6);
+  --raise-sm: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(0,0,0,.6), 0 4px 8px -4px rgba(0,0,0,.55);
+  --raise-ivory: inset 0 1px 0 rgba(255,255,255,.85), 0 1px 0 rgba(0,0,0,.7), 0 6px 12px -4px rgba(0,0,0,.6);
+  --sunk: inset 0 2px 4px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.035), 0 1px 0 rgba(255,255,255,.04);
+  /* Motion */
+  --spring: cubic-bezier(.34, 1.45, .64, 1);
+  --out: cubic-bezier(.2, .8, .2, 1);
+  --t-quick: .12s; --t-move: .32s; --t-roll: .5s;
+  --font: "Space Grotesk", -apple-system, system-ui, sans-serif;
+  --mono: "Space Mono", ui-monospace, "SF Mono", monospace;
+  font: 400 13px/1.38 var(--font); color: var(--text);
+}
+:root[data-accent="neon"]    { --accent:#7ccf00; --accent-hi:#9ae600; --on-accent:#192e03; --accent-text:#9ae600; }
+:root[data-accent="violet"]  { --accent:#a78bfa; --accent-hi:#c4b5fd; --on-accent:#1b1233; --accent-text:#c4b5fd; }
+:root[data-accent="rose"]    { --accent:#f472b6; --accent-hi:#f9a8d4; --on-accent:#2a0e1e; --accent-text:#f9a8d4; }
+:root[data-accent="graphite"]{ --accent:#cfd1d8; --accent-hi:#e8e9ee; --on-accent:#0c0d0f; --accent-text:#e8e9ee; }
+
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; padding: 24px; min-height: 100vh; }
+button { font: inherit; color: inherit; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.caption { font: 700 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+
+/* ───── Page chrome (not part of the app) ───── */
+.page-head { max-width: 1440px; margin: 0 auto 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.page-head h1 { margin: 0; font-size: 15px; font-weight: 600; }
+.page-head p { margin: 0; color: var(--text-2); font-size: 12px; }
+.accents { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.accents .caption { margin-right: 4px; }
+.sw { all: unset; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); transition: transform var(--t-quick) var(--spring); }
+.sw:hover { transform: scale(1.12); }
+.sw[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+.stage { max-width: 1440px; margin: 0 auto; }
+
+/* ───── Keys (buttons) ───── */
+.key { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--r-md);
+  font-size: 12px; font-weight: 500; cursor: default; white-space: nowrap; color: var(--text); position: relative;
+  background: linear-gradient(180deg, var(--key-off-a), var(--key-off-b)); box-shadow: var(--raise-sm), 0 0 0 1px var(--line);
+  transition: transform .09s var(--out), box-shadow .09s, filter var(--t-quick); }
+.key:hover { filter: brightness(1.18); }
+.key:active, .key.pressed { transform: translateY(1px) scale(.985); box-shadow: var(--sunk); }
+.key:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.key svg, .ic { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.key.ivory { color: var(--ink); font-weight: 600; background: linear-gradient(180deg, var(--ivory-a), var(--ivory-b)); box-shadow: var(--raise-ivory); }
+.key.ivory:hover { filter: brightness(1.04); }
+.key.primary { color: var(--on-accent); font-weight: 700; background: linear-gradient(180deg, var(--accent-hi), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 1px 0 rgba(0,0,0,.7), 0 6px 14px -4px rgba(0,0,0,.65); }
+.key.primary:hover { filter: brightness(1.06); }
+.key.primary kbd { opacity: .6; }
+.key.flat { background: none; box-shadow: none; color: var(--text-2); }
+.key.flat:hover { background: rgba(255,255,255,.05); color: var(--text); filter: none; }
+.key[disabled] { opacity: .4; pointer-events: none; }
+.key.icon { width: 32px; height: 32px; padding: 0; justify-content: center; }
+.key.icon svg { width: 16px; height: 16px; }
+.key.lg { height: 32px; padding: 0 14px; font-size: 13px; }
+kbd { font: 700 10px var(--mono); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+.dot.warn { background: var(--warn); } .dot.accent { background: var(--accent); } .dot.mj { background: var(--mj); } .dot.sd { background: var(--sd); } .dot.cam { background: var(--cam); } .dot.ghost { background: var(--ghost); } .dot.unk { background: var(--unk); }
+
+/* Copy key: label and icon swap to "Copied" with a check that draws itself */
+.copykey .lbl { display: inline-grid; }
+.copykey .lbl > * { grid-area: 1 / 1; transition: opacity .16s, transform .22s var(--spring); }
+.copykey .done { opacity: 0; transform: translateY(6px); }
+.copykey.copied .idle { opacity: 0; transform: translateY(-6px); }
+.copykey.copied .done { opacity: 1; transform: none; }
+.copykey .chk { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.copykey.copied .chk { transition: stroke-dashoffset .3s .08s var(--out); stroke-dashoffset: 0; }
+
+/* Pills: filter controls, 28 pt, same radius as every control */
+.pill { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-md);
+  font-size: 12px; white-space: nowrap; cursor: default; color: var(--text-2); position: relative; isolation: isolate;
+  background: linear-gradient(180deg, var(--key-off-a), var(--key-off-b)); box-shadow: var(--raise-sm), 0 0 0 1px var(--line);
+  transition: color .18s, transform .09s var(--out); }
+.pill::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; opacity: 0; transform: scale(.92);
+  background: linear-gradient(180deg, var(--ivory-a), var(--ivory-b)); box-shadow: var(--raise-ivory); transition: opacity .18s, transform .28s var(--spring); }
+.pill b { font-weight: 500; color: var(--text); transition: color .18s; }
+.pill:hover { color: var(--text); }
+.pill:active { transform: translateY(1px) scale(.97); }
+.pill.on { color: var(--ink-2); }
+.pill.on::before { opacity: 1; transform: none; }
+.pill.on b { color: var(--ink); font-weight: 600; }
+.pill .x { width: 0; height: 16px; margin-right: -4px; border-radius: 4px; display: grid; place-items: center; background: rgba(0,0,0,.12); overflow: hidden; opacity: 0; transform: scale(.5); transition: width .22s var(--out), opacity .16s, transform .26s var(--spring); }
+.pill.on .x { width: 16px; opacity: 1; transform: none; }
+.pill .x svg { width: 9px; height: 9px; stroke: var(--ink); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.pill .chev { width: 10px; height: 10px; transition: transform .2s var(--out); }
+.pill.on .chev { display: none; }
+.pill:not(.on):not(#fsToggle) b { display: none; }
+.pill.ghosted { background: none; box-shadow: 0 0 0 1px var(--line); }
+
+/* Segmented control: a sunk track with one sliding ivory thumb */
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: #0d0e10; box-shadow: var(--sunk); position: relative; }
+.seg .thumb { position: absolute; top: 3px; height: 24px; left: 0; width: 0; border-radius: var(--r-sm); background: linear-gradient(180deg, var(--ivory-a), var(--ivory-b)); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 2px 4px rgba(0,0,0,.5); transition: transform var(--t-move) var(--spring), width var(--t-move) var(--spring); }
+.seg button { all: unset; box-sizing: border-box; height: 24px; padding: 0 10px; border-radius: var(--r-sm); font-size: 12px; color: var(--text-2); cursor: default; display: inline-flex; align-items: center; gap: 6px; position: relative; z-index: 1; transition: color .2s; }
+.seg button:hover { color: var(--text); }
+.seg button.on { color: var(--ink); font-weight: 600; }
+
+/* Sunk field */
+.field { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--r-md); background: #0d0e10; box-shadow: var(--sunk); color: var(--text-2); transition: box-shadow .18s; }
+.field:focus-within { box-shadow: var(--sunk), 0 0 0 1.5px var(--accent); }
+.field input { all: unset; flex: 1; font-size: 12.5px; color: var(--text); min-width: 0; }
+.field input::placeholder { color: var(--text-2); }
+.field kbd { padding: 2px 5px; border-radius: 4px; background: rgba(255,255,255,.06); color: var(--text-2); }
+
+/* Toggle */
+.tog { all: unset; width: 40px; height: 22px; border-radius: var(--r-md); background: #0d0e10; box-shadow: var(--sunk); position: relative; cursor: default; display: inline-block; }
+.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 5px; background: linear-gradient(180deg, #3a3b40, #2a2b2f); box-shadow: 0 1px 0 rgba(255,255,255,.1) inset, 0 2px 4px rgba(0,0,0,.6); transition: left .3s var(--spring), background .2s, width .12s; }
+.tog:active::after { width: 20px; }
+.tog[aria-checked="true"]::after { left: 21px; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); }
+.tog[aria-checked="true"]:active::after { left: 17px; }
+
+/* Status chip: sunk, dot + mono caps */
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: var(--r-sm); background: #0e0f11; box-shadow: var(--sunk); font: 700 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
+.chip.src { color: var(--text); }
+.chip .dot.live { animation: ping 1.6s var(--out) infinite; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(142,214,160,.55); } 70%, 100% { box-shadow: 0 0 0 6px rgba(142,214,160,0); } }
+
+/* ───── Dots: only for activity (working, scanning, done, waiting) and the first scan ───── */
+/* Never for names or numbers: those stay Space Grotesk / Space Mono. A dot panel is always a full
+   field of darker dots, so the lit ones never float in empty space. */
+
+.matrix { --d: 2px; --g: 1.4px; display: inline-grid; grid-template-columns: repeat(var(--cols, 7), var(--d)); gap: var(--g); padding: calc(var(--g) * 2); border-radius: var(--r-sm); background: #0e0f11; box-shadow: var(--sunk); }
+.matrix i { width: var(--d); height: var(--d); border-radius: 50%; background: var(--dot-off); transition: background .22s; }
+.matrix i.file { background: #3d3f46; }
+.matrix i.lit { background: #d9dbe2; }
+.matrix i.acc { background: var(--accent); transition: none; }
+.matrix i.ok { background: var(--ok); }
+.matrix i.carrot { background: var(--accent); }
+.matrix i.blush { background: #f4a6bf; }
+.matrix i.leaf { background: var(--ok); }
+.matrix i.file { background: #3d3f46; }
+.matrix.lg { --d: 3px; --g: 2px; }
+.matrix.scanfield { --d: 5px; --g: 3px; padding: 12px; display: grid; grid-template-columns: repeat(var(--cols), var(--d)); gap: var(--g); justify-content: center; }
+/* Display number: Space Mono 40, the thousands separator pulled in */
+.display { font: 400 40px/1 var(--mono); letter-spacing: -.02em; color: var(--text); }
+.display .slot:not(:has(.strip-d)) { margin: 0 -.15em; }
+/* First scan of a new library: the empty grid becomes a scanning field */
+.first-scan { display: none; flex: 1; flex-direction: column; justify-content: center; gap: 18px; padding: 32px; }
+.main.scanning-first .first-scan { display: flex; }
+.main.scanning-first .gridwrap, .main.scanning-first .filters, .main.scanning-first .head { display: none; }
+.first-scan .fs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.first-scan .fs-head .t-title { display: block; }
+.first-scan .fs-count { display: flex; align-items: baseline; gap: 8px; }
+
+/* Charts: real graphics, refined. Thin strokes, a soft area, dashed guides, one accent at the tip. */
+.kpi { display: flex; align-items: baseline; gap: 8px; }
+.kpi .v { font: 400 26px/1 var(--mono); letter-spacing: -.02em; }
+.kpi .v small { font-size: 13px; color: var(--text-2); margin-left: 2px; }
+.gauge { position: relative; max-width: 270px; margin: 0 auto; width: 100%; }
+.gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gauge .track { fill: none; stroke: #121315; stroke-width: 11; stroke-linecap: round; }
+.gauge .track-edge { fill: none; stroke: rgba(255,255,255,.05); stroke-width: 12.5; stroke-linecap: round; }
+.gauge .prog { fill: none; stroke-width: 11; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 1.3s var(--out); }
+.gauge .tick { stroke: #34363c; stroke-width: 1.3; stroke-linecap: round; transition: stroke .2s; transition-delay: calc(var(--i) * 18ms); }
+.gauge .tick.major { stroke-width: 1.8; }
+.gauge .tick.on { stroke: #c9ccd5; }
+.gauge .tick.tip { stroke: var(--accent); }
+.gauge .center { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gauge .val { font: 400 38px/1 var(--mono); letter-spacing: -.03em; }
+.gauge .val small { font-size: 15px; color: var(--text-2); margin-left: 2px; }
+.gauge .sub { font-size: 11px; color: var(--text-2); }
+.lc { --lc-grid: #2a2b30; --lc-a: rgba(238,240,245,.28); --lc-b: var(--accent); --lc-fill: var(--accent); --lc-lab: var(--text-2); --lc-dotbg: var(--card-b);
+  position: relative; line-height: 0; }
+.ivory-card .lc { --lc-grid: rgba(23,22,26,.16); --lc-a: rgba(23,22,26,.3); --lc-b: var(--ink); --lc-fill: #8a8274; --lc-lab: var(--ink-2); --lc-dotbg: var(--ivory-a); }
+.lc svg { width: 100%; height: auto; display: block; overflow: visible; }
+.lc .grid line { stroke: var(--lc-grid); stroke-width: 1; stroke-dasharray: 2 4; }
+.lc .ln { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s var(--out); }
+.lc .ar { opacity: 0; transition: opacity .8s .45s; }
+.lc .end { fill: var(--lc-dotbg); stroke: var(--lc-b); stroke-width: 2; transform: scale(0); transform-box: fill-box; transform-origin: center; transition: transform .4s 1.2s var(--spring); }
+.lc.drawn .ln { stroke-dashoffset: 0; } .lc.drawn .ar { opacity: 1; } .lc.drawn .end { transform: none; }
+.lc .lab { font: 400 9px var(--mono); fill: var(--lc-lab); }
+.lc .hov { opacity: 0; transition: opacity .12s; pointer-events: none; }
+.lc .hov line { stroke: var(--lc-lab); stroke-width: 1; stroke-dasharray: 2 3; }
+.lc .hov circle { fill: var(--lc-b); stroke: var(--lc-dotbg); stroke-width: 2; }
+.lc:hover .hov { opacity: 1; }
+.lc .tip { position: absolute; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; opacity: 0; transition: opacity .12s, left .14s var(--out), top .14s var(--out); line-height: 1.2; color: var(--text); }
+.lc:hover .tip { opacity: 1; }
+.hb { display: grid; gap: 12px; }
+.hb .r { display: grid; grid-template-columns: 1fr auto; gap: 7px 8px; align-items: center; font-size: 12px; }
+.hb .nm { display: inline-flex; align-items: center; gap: 8px; color: var(--text); }
+.hb .nm .dot { width: 6px; height: 6px; }
+.hb .n { font: 400 11px var(--mono); color: var(--text-2); }
+.hb .n b { color: var(--text); font-weight: 400; margin-right: 8px; }
+.hb .tr { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: #121315; box-shadow: inset 0 1px 1px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.04); overflow: hidden; }
+.hb .tr i { display: block; height: 100%; width: 0; border-radius: 2px; background: #6b6f7a; transition: width 1s var(--out); transition-delay: calc(var(--k) * 90ms + 150ms); }
+.hb .r:first-child .tr i { background: linear-gradient(90deg, var(--ivory-b), var(--ivory-a)); }
+.seg.mini { padding: 2px; } .seg.mini .thumb { top: 2px; height: 20px; } .seg.mini button { height: 20px; padding: 0 8px; font-size: 11px; }
+.charts3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.charts3 > div { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 700px) { .charts3 { grid-template-columns: 1fr; } }
+
+/* Rolling digits (numericText) */
+.roll { display: inline-flex; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.roll .slot { display: inline-block; height: 1.2em; line-height: 1.2em; overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.roll .strip-d { display: flex; flex-direction: column; transition: transform var(--t-roll) var(--out); transition-delay: calc(var(--k) * 30ms); }
+.roll .strip-d span { height: 1.2em; }
+
+/* ───── Surfaces ───── */
+.card { border-radius: var(--r-lg); background: linear-gradient(180deg, var(--card-a), var(--card-b)); box-shadow: var(--raise); }
+.well { border-radius: var(--r-lg); background: var(--well); box-shadow: inset 0 0 0 1px var(--well-edge), inset 0 2px 10px rgba(0,0,0,.6); }
+.ivory-card { border-radius: var(--r-lg); color: var(--ink); background: linear-gradient(180deg, var(--ivory-a), var(--ivory-b)); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 8px 16px -8px rgba(0,0,0,.6); }
+.accent-card { border-radius: var(--r-lg); color: var(--on-accent); background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 16px -8px rgba(0,0,0,.6); }
+
+/* ───── The window ───── */
+#fit { transform-origin: top left; }
+.window { width: 1440px; height: 900px; border-radius: var(--r-xl); position: relative; overflow: hidden;
+  background: linear-gradient(180deg, var(--shell-a), var(--shell-b));
+  box-shadow: 0 0 0 1px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.08), 0 40px 90px rgba(0,0,0,.7);
+  display: grid; grid-template-rows: 56px 1fr 34px; }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+.lights { display: flex; gap: 8px; margin-right: 6px; } .lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 -1px 1px rgba(0,0,0,.25); }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.orb { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 10px -2px rgba(0,0,0,.6); display: grid; place-items: center; }
+.orb i { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--on-accent); display: block; position: relative; }
+.orb i::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--on-accent); }
+.ctx { display: flex; flex-direction: column; line-height: 1.2; }
+.ctx small { font-size: 11px; color: var(--text-2); }
+.ctx strong { font-size: 13px; font-weight: 600; }
+.vr { width: 1px; height: 26px; background: var(--line); margin: 0 4px; }
+.top-spacer { flex: 1; }
+.body { display: grid; grid-template-columns: 232px 1fr 340px; gap: 12px; padding: 0 12px 0 8px; min-height: 0; }
+
+/* Sidebar, with one ivory indicator that travels between rows */
+.sidebar { display: flex; flex-direction: column; gap: 4px; min-height: 0; padding-bottom: 12px; position: relative; }
+.sidebar .ind { position: absolute; left: 0; right: 0; top: 0; height: 34px; border-radius: var(--r-md); background: linear-gradient(180deg, var(--ivory-a), var(--ivory-b)); box-shadow: var(--raise-ivory); transition: transform .38s var(--spring); pointer-events: none; }
+.sidebar h6 { margin: 14px 0 4px 10px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.sidebar h6:first-child { margin-top: 0; }
+.row { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 10px; border-radius: var(--r-md); color: var(--text); cursor: default; font-size: 13px; position: relative; z-index: 1; transition: color .2s, background var(--t-quick); }
+.row .ic { color: var(--text-2); width: 16px; height: 16px; transition: color .2s, transform .3s var(--spring); }
+.row .ct { margin-left: auto; font: 400 11px var(--mono); color: var(--text-2); transition: color .2s; }
+.row .go { display: none; width: 22px; height: 22px; margin-right: -6px; border-radius: 6px; background: rgba(0,0,0,.1); place-items: center; color: var(--ink-2); }
+.row:hover { background: rgba(255,255,255,.05); }
+.row:hover .ic { transform: translateX(1px); }
+.row.sel { color: var(--ink); font-weight: 600; background: none; }
+.row.sel .ic { color: var(--ink); }
+.row.sel .ct { display: none; }
+.row.sel .go { display: grid; animation: pop .3s var(--spring); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.row.sub { padding-left: 28px; }
+.row.ghost-row { box-shadow: inset 0 0 0 1px rgba(242,184,97,.45); border: 0; }
+.row.ghost-row .ic { color: var(--ghost); }
+.libcard { margin-top: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.libcard .big { display: flex; align-items: flex-end; gap: 8px; }
+.libcard .big span { font-size: 12px; color: var(--text-2); line-height: 1; }
+.meter { height: 6px; border-radius: 3px; background: #0b0c0e; box-shadow: var(--sunk); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); transition: width .6s var(--out); }
+.libcard .foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); }
+
+/* Main well */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; }
+.head .t { font-size: 20px; font-weight: 500; letter-spacing: -.3px; line-height: 1.15; }
+.head .sub { font-size: 11px; color: var(--text-2); display: block; margin-bottom: 2px; }
+.head .cnt { font-size: 12px; color: var(--text-2); margin-left: 4px; align-self: flex-end; padding-bottom: 1px; display: inline-flex; gap: 6px; align-items: baseline; }
+.head .cnt .roll { color: var(--text); font-size: 12px; }
+.filters { display: flex; align-items: center; gap: 8px; padding: 0 16px 12px; border-bottom: 1px solid var(--line); }
+.filters .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+.gridwrap { flex: 1; overflow: hidden; position: relative; }
+.month { position: sticky; top: 0; z-index: 2; display: flex; align-items: baseline; gap: 8px; height: 40px; padding: 14px 16px 0; font-size: 13px; font-weight: 600; background: linear-gradient(var(--well) 70%, transparent); }
+.month .ct { font: 400 11px var(--mono); color: var(--text-2); }
+.cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; padding: 0 16px 8px; }
+.cell { aspect-ratio: 1; border-radius: var(--r-md); position: relative; cursor: default; animation: cellIn .28s var(--out) both; animation-delay: calc(var(--n) * 14ms); }
+@keyframes cellIn { from { opacity: 0; transform: scale(.97); } }
+.cell .img { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.cell svg { width: 100%; height: 100%; display: block; }
+/* selection ring: drawn outside, springs in */
+.cell::after { content: ""; position: absolute; inset: -4px; border-radius: 11px; border: 2px solid var(--accent); opacity: 0; transform: scale(1.06); transition: opacity .14s, transform .3s var(--spring); pointer-events: none; }
+.cell.sel::after { opacity: 1; transform: none; }
+.cell .src { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 5px; background: rgba(0,0,0,.62); display: grid; place-items: center; }
+.cell .src i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+
+/* Inspector */
+.inspector { padding: 12px; min-height: 0; overflow: hidden; position: relative; }
+.inspector .pane { position: absolute; inset: 12px; display: flex; flex-direction: column; gap: 14px; transition: opacity .2s, transform .3s var(--out), filter .3s; }
+.inspector .pane.hidden { opacity: 0; transform: translateY(8px); filter: blur(4px); pointer-events: none; }
+.screen { padding: 6px; border-radius: var(--r-lg); background: #0b0c0e; box-shadow: var(--sunk); }
+.screen .pv { border-radius: var(--r-md); overflow: hidden; aspect-ratio: 3/2; position: relative; }
+.screen .pv > div { position: absolute; inset: 0; transition: opacity .18s; }
+.screen svg { width: 100%; height: 100%; display: block; }
+.insp-title { display: flex; align-items: center; justify-content: space-between; }
+.prompt { font-size: 15px; line-height: 1.45; margin: 0; min-height: 4.35em; }
+.prompt b { font-weight: 700; }
+.prompt .w { display: inline-block; white-space: pre; animation: wordIn .42s var(--out) both; animation-delay: calc(var(--n) * 28ms); }
+@keyframes wordIn { from { opacity: 0; filter: blur(6px); transform: translateY(3px); } }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.params { display: flex; gap: 6px; flex-wrap: wrap; }
+.params .chip { animation: pop .3s var(--spring) both; animation-delay: calc(var(--n) * 50ms + 120ms); }
+.kv { display: grid; grid-template-columns: 92px 1fr; }
+.kv > div { height: 28px; display: flex; align-items: center; border-bottom: 1px solid var(--line); min-width: 0; font-size: 12px; }
+.kv .k { color: var(--text-2); }
+.kv .v { color: var(--text); font-family: var(--mono); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kv .v.w { font-family: var(--font); font-size: 12.5px; }
+.sum-head { display: flex; justify-content: space-between; align-items: center; }
+.sum-block { display: flex; flex-direction: column; gap: 10px; }
+.sum-block + .sum-block { padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* Status bar */
+.status { display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 11px; color: var(--text-2); }
+.status .sp { flex: 1; }
+.status .num { color: var(--text); }
+.status .msg { display: inline-grid; } .status .msg > * { grid-area: 1/1; transition: opacity .25s, transform .3s var(--out); }
+.status .msg .after { opacity: 0; transform: translateY(6px); }
+.status.finished .msg .before { opacity: 0; transform: translateY(-6px); }
+.status.finished .msg .after { opacity: 1; transform: none; }
+.slider { width: 96px; height: 6px; border-radius: 3px; background: #0b0c0e; box-shadow: var(--sunk); position: relative; }
+.slider i { position: absolute; left: 0; top: 0; bottom: 0; width: 45%; border-radius: 3px; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); }
+.slider b { position: absolute; left: 45%; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); border-radius: 5px; background: linear-gradient(180deg, var(--ivory-a), var(--ivory-b)); box-shadow: 0 2px 4px rgba(0,0,0,.6); transition: transform .2s var(--spring); }
+.slider:hover b { transform: translate(-50%, -50%) scale(1.15); }
+
+/* ───── Kit sheet ───── */
+.kit { max-width: 1440px; margin: 40px auto 0; }
+.kit > h2 { font-size: 20px; font-weight: 500; letter-spacing: -.3px; margin: 0 0 4px; }
+.kit > p { margin: 0 0 20px; color: var(--text-2); max-width: 70ch; }
+.kit-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
+.panel { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel > .caption:first-child { display: flex; justify-content: space-between; }
+.c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+@media (max-width: 1100px) { .c4, .c5, .c6, .c7, .c8 { grid-column: span 12; } }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.swatch { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--text-2); }
+.swatch i { height: 52px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); display: block; }
+.swatch b { color: var(--text); font-weight: 500; font-size: 12px; } .swatch span { font-family: var(--mono); font-size: 10.5px; }
+.radii { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.radii div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 11px; color: var(--text-2); }
+.radii i { width: 64px; height: 64px; background: linear-gradient(180deg, var(--card-a), var(--card-b)); box-shadow: var(--raise), 0 0 0 1px var(--line); display: block; }
+.radii b { color: var(--text); font-weight: 500; font-size: 12px; }
+.row-wrap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.spec { display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; align-items: baseline; }
+.spec .r { font: 400 10.5px var(--mono); color: var(--text-2); }
+.t-display { font: 400 40px/1 var(--mono); letter-spacing: -.02em; }
+.t-title { font-size: 20px; font-weight: 500; letter-spacing: -.3px; }
+.t-reading { font-size: 15px; line-height: 1.45; }
+.t-headline { font-size: 13px; font-weight: 600; }
+.t-body { font-size: 13px; }
+.t-meta { font-size: 11px; color: var(--text-2); }
+.bars { display: grid; grid-template-columns: 1fr 120px 44px; gap: 10px 12px; align-items: center; font-size: 12px; }
+.bars .n { text-align: right; font: 400 11.5px var(--mono); }
+.bar { height: 6px; border-radius: 3px; background: #0b0c0e; box-shadow: var(--sunk); overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(180deg, #d9dbe2, #a9acb6); border-radius: 3px; }
+.listrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--r-md); background: var(--row); box-shadow: inset 0 1px 0 rgba(255,255,255,.04); transition: transform .2s var(--spring), background .15s; }
+.listrow:hover { transform: translateX(2px); background: #282a2e; }
+.listrow .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--ink); background: radial-gradient(circle at 35% 30%, #fbf8f1, #cfc8b9); box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.listrow .tx { display: flex; flex-direction: column; line-height: 1.25; flex: 1; min-width: 0; } .listrow small { color: var(--text-2); font-size: 11px; }
+.table { display: grid; gap: 0; font-size: 12px; }
+.table > div { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.table .h { color: var(--text-2); font: 700 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.table .was { color: var(--text-2); }
+.table code { font: 400 11px var(--mono); color: var(--accent-text); }
+.table a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); }
+.table a:hover { border-color: var(--accent); }
+.diff { grid-template-columns: 130px 1fr 1fr; }
+.motion { grid-template-columns: 150px 1fr 120px 1fr; }
+.refs { grid-template-columns: 170px 1fr 1fr; }
+.demo-row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-end; }
+.demo-row > div { display: flex; flex-direction: column; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0s !important; transition-delay: 0s !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>Blazebunny v3 · Tactile</h1>
+  <p>Click rows, pills, segments and thumbnails; click the grid background or press Esc to deselect and see the library summary.</p>
+  <button class="pill" id="fsToggle"><span>Show</span><b>First scan</b></button>
+  <div class="accents" role="group" aria-label="Accent theme">
+    <span class="caption">Accent</span>
+    <button class="sw" data-set="ember" aria-pressed="true" title="Ember" style="background:#f26a21"></button>
+    <button class="sw" data-set="neon" aria-pressed="false" title="Neon" style="background:#7ccf00"></button>
+    <button class="sw" data-set="violet" aria-pressed="false" title="Violet" style="background:#a78bfa"></button>
+    <button class="sw" data-set="rose" aria-pressed="false" title="Rose" style="background:#f472b6"></button>
+    <button class="sw" data-set="graphite" aria-pressed="false" title="Graphite" style="background:#cfd1d8"></button>
+  </div>
+</div>
+
+<!-- SVG sprite (line icons drawn in the Lucide manner) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><circle cx="9" cy="9" r="1.5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5Z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M9 10h.01M15 10h.01M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-finder" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  </defs>
+</svg>
+
+<div class="stage"><div id="fit">
+<div class="window" id="app">
+
+  <header class="topbar">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="orb"><i></i></div>
+    <div class="ctx"><small>Library · Archive</small><strong>Generated</strong></div>
+    <span class="vr"></span>
+    <span class="chip"><i class="dot live"></i>Drive online</span>
+    <span class="top-spacer"></span>
+    <label class="field" style="width:300px"><svg class="ic"><use href="#i-search"/></svg><input placeholder="Search prompts, files, folders" aria-label="Search"><kbd>⌘F</kbd></label>
+    <button class="key icon" title="Size"><svg><use href="#i-sliders"/></svg></button>
+    <button class="key icon" title="Inspector"><svg><use href="#i-panel"/></svg></button>
+  </header>
+
+  <div class="body">
+    <nav class="sidebar" aria-label="Sidebar" id="sidebar">
+      <span class="ind" id="ind" aria-hidden="true"></span>
+      <h6>Libraries</h6>
+      <button class="row"><svg class="ic"><use href="#i-library"/></svg>Archive<span class="ct">24,010</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+      <button class="row"><svg class="ic"><use href="#i-camera"/></svg>Photos 2024<span class="ct">4,310</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+
+      <h6>Views</h6>
+      <button class="row"><svg class="ic"><use href="#i-layers"/></svg>Everything<span class="ct">24,010</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+      <button class="row sel"><svg class="ic"><use href="#i-spark"/></svg>Generated<span class="ct">21,844</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+      <button class="row"><svg class="ic"><use href="#i-camera"/></svg>Photos<span class="ct">2,166</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+      <button class="row"><svg class="ic"><use href="#i-clock"/></svg>Recent<span class="ct"></span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+
+      <h6>Folders</h6>
+      <button class="row"><svg class="ic"><use href="#i-folder"/></svg>2026<span class="ct">9,806</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+      <button class="row sub"><svg class="ic"><use href="#i-folder"/></svg>November<span class="ct">1,284</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+      <button class="row sub"><svg class="ic"><use href="#i-folder"/></svg>October<span class="ct">2,031</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+      <button class="row"><svg class="ic"><use href="#i-folder"/></svg>2025<span class="ct">14,204</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+
+      <h6>Saved searches</h6>
+      <button class="row"><i class="dot mj" style="margin:0 5px"></i>Neon portraits<span class="ct">312</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+      <button class="row"><i class="dot sd" style="margin:0 5px"></i>Product shots<span class="ct">87</span><span class="go"><svg class="ic" style="width:12px;height:12px"><use href="#i-chev"/></svg></span></button>
+      <button class="row ghost-row" data-nosel style="margin-top:8px"><svg class="ic"><use href="#i-ghost"/></svg>Client drop<span class="ct">ghost</span></button>
+
+      <div class="card libcard">
+        <span class="caption">Indexed</span>
+        <span class="roll display" id="idxRoll"></span>
+        <div class="meter"><i id="meter"></i></div>
+        <div class="foot"><span>images · of <span class="num">24,010</span> found</span><span class="num">41.2 GB</span></div>
+      </div>
+    </nav>
+
+    <main class="main well" id="main">
+      <div class="head">
+        <div><span class="sub">View · in Archive</span><span class="t">Generated</span></div>
+        <span class="cnt"><span class="roll" id="count"></span>images</span>
+        <span style="flex:1"></span>
+        <div class="seg" role="group" aria-label="Thumbnails"><span class="thumb"></span><button class="on">Fill</button><button>Fit</button></div>
+        <div class="seg" role="group" aria-label="Sort"><span class="thumb"></span><button class="on">Newest</button><button>Oldest</button><button>Name</button></div>
+      </div>
+      <div class="filters" id="filters">
+        <button class="pill on" data-toggle data-w="0"><span>Source</span><b>Midjourney</b><svg class="ic chev"><use href="#i-down"/></svg><span class="x"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></button>
+        <button class="pill" data-toggle data-w="1"><span>Size</span><b>Large</b><svg class="ic chev"><use href="#i-down"/></svg><span class="x"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></button>
+        <button class="pill" data-toggle data-w="2"><span>Date</span><b>This year</b><svg class="ic chev"><use href="#i-down"/></svg><span class="x"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></button>
+        <button class="pill ghosted"><svg class="ic" style="width:10px;height:10px"><use href="#i-plus"/></svg><span>Filter</span></button>
+        <span class="sep"></span>
+        <span class="caption" style="display:inline-flex;align-items:center;gap:6px"><i class="dot mj"></i>Midjourney</span>
+        <button class="pill" data-toggle data-w="3"><span>--v</span><b>7</b><svg class="ic chev"><use href="#i-down"/></svg><span class="x"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></button>
+        <span style="flex:1"></span>
+        <button class="key flat" id="clear">Clear</button>
+        <button class="key primary">Save search</button>
+      </div>
+      <div class="gridwrap" id="gridwrap"><div id="cells"></div></div>
+      <div class="first-scan" id="firstScan">
+        <div class="fs-head"><div><span class="sub" style="font-size:11px;color:var(--text-2)">New library · reading folders, nothing is written</span><span class="t-title">Scanning Archive</span></div>
+          <div class="fs-count"><span class="roll display" id="fsAppCount"></span><span class="t-meta">images found</span></div></div>
+        <div class="matrix scanfield" id="fsApp" data-cols="68" data-rows="26" data-speed="45"></div>
+        <div class="t-meta">Thumbnails appear here as soon as the first folder is read.</div>
+      </div>
+    </main>
+
+    <aside class="card inspector" aria-label="Inspector">
+      <!-- Nothing selected: the library summary, where the dots show off -->
+      <div class="pane" id="paneSummary">
+        <div class="sum-head"><span class="caption">Archive · at a glance</span><span class="chip"><i class="dot live"></i>Live</span></div>
+        <div class="sum-block">
+          <div class="sum-head"><span class="t-headline">With a prompt</span><span class="caption">of 24,010</span></div>
+          <div class="gauge" id="gauge"></div>
+        </div>
+        <div class="sum-block">
+          <div class="sum-head"><span class="t-headline">Added per month</span><div class="seg mini" id="lcRange"><span class="thumb"></span><button data-r="6">6M</button><button data-r="11" class="on">1Y</button></div></div>
+          <div class="kpi"><span class="v" id="lcVal">13,965</span><span class="chip"><i class="dot"></i>+18%</span><span class="t-meta">vs 2025</span></div>
+          <div class="lc" id="lc"></div>
+        </div>
+        <div class="sum-block">
+          <div class="sum-head"><span class="t-headline">Sources</span><span class="caption">24,010</span></div>
+          <div class="hb" id="hb"></div>
+        </div>
+      </div>
+      <!-- One image selected -->
+      <div class="pane hidden" id="paneDetail">
+        <div class="screen"><div class="pv" id="pv"></div></div>
+        <div class="insp-title"><span class="chip src"><i class="dot mj"></i>Midjourney</span><span class="num" style="font-size:11px;color:var(--text-2)" id="dims">3072 × 2048</span></div>
+        <p class="prompt" id="prompt"></p>
+        <div class="params" id="params"></div>
+        <div class="acts">
+          <button class="key primary lg copykey" id="copy"><svg viewBox="0 0 24 24"><use href="#i-copy" class="ico"/></svg><span class="lbl"><span class="idle">Copy Prompt <kbd>⌘C</kbd></span><span class="done" style="display:inline-flex;gap:6px;align-items:center"><svg viewBox="0 0 24 24" style="width:14px;height:14px"><path class="chk" d="M5 12.5 10 17 19 7"/></svg>Copied</span></span></button>
+          <button class="key lg"><svg><use href="#i-finder"/></svg>Reveal</button>
+          <button class="key lg">Open</button>
+        </div>
+        <div class="kv">
+          <div class="k">Source</div><div class="v w">Midjourney</div>
+          <div class="k">Created</div><div class="v" id="created">14 Nov 2026 · 21:07</div>
+          <div class="k">Size on disk</div><div class="v">8.4 MB · PNG</div>
+          <div class="k">Folder</div><div class="v w">Archive › 2026 › November</div>
+          <div class="k">Job</div><div class="v" id="job">a3f9c1d2…e87b</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="status" id="status">
+    <div class="matrix" id="matrix"></div>
+    <span class="msg"><span class="before">Scanning · <span class="num" id="newCount">1,284</span> new</span><span class="after">Up to date · updated just now</span></span>
+    <span class="sp"></span>
+    <span class="chip"><i class="dot"></i>Archive · 2 TB</span>
+    <div class="slider" aria-label="Thumbnail size"><i></i><b></b></div>
+  </footer>
+</div>
+</div></div>
+
+<!-- ───────────── Kit ───────────── -->
+<section class="kit">
+  <h2>The kit</h2>
+  <p>Every piece above comes from this list. Surfaces feel raised or sunk instead of glowing; one ivory key means "selected", one accent means "do this"; words are sans, numbers are mono, and dots appear only when the app is at work.</p>
+
+  <div class="kit-grid">
+    <div class="card panel c7" style="order:1">
+      <div class="caption"><span>Activity</span><span>dots only here · each one tells what is happening</span></div>
+      <div class="demo-row">
+        <div><span class="caption">Working</span><div class="matrix lg" id="mWave"></div><span class="t-meta">thumbnails being made</span></div>
+        <div><span class="caption">Scanning</span><div class="matrix lg" id="mSweep"></div><span class="t-meta">files found as the beam passes</span></div>
+        <div><span class="caption">Done</span><div class="matrix lg" id="mDone"></div><span class="t-meta">up to date</span></div>
+        <div><span class="caption">Waiting</span><div class="matrix lg" id="mSpin"></div><span class="t-meta">drive asleep, queued</span></div>
+      </div>
+      <p class="t-meta" style="margin:0">Dots are for activity only: the status bar, a library being indexed, the first scan. Names and numbers are never dots; a number that changes rolls its digits in Space Mono.</p>
+    </div>
+
+    <div class="card panel c12" style="order:3">
+      <div class="caption"><span>First scan</span><span>a new library, before the first thumbnails</span></div>
+      <div class="well first-scan" style="display:flex;flex:none;padding:20px">
+        <div class="fs-head"><div><span class="t-meta">New library · reading folders, nothing is written</span><span class="t-title">Scanning Archive</span></div>
+          <div class="fs-count"><span class="roll display" id="fsKitCount"></span><span class="t-meta">images found</span></div></div>
+        <div class="matrix scanfield" id="fsKit" data-cols="96" data-rows="26" data-speed="40"></div>
+      </div>
+      <p class="t-meta" style="margin:0">The empty grid tells the story: file slots wait as faint corners; the beam reads them one column at a time and reveals what each file is (kawaii bunnies in six poses with pink cheeks, pictures, one carrot at most). After the pass a few bunnies hop, then the next folder is read. Try it in the window with "Show First scan" at the top.</p>
+    </div>
+
+    <div class="card panel c12" style="order:3">
+      <div class="caption"><span>Charts</span><span>thin strokes · soft area · one accent at the tip</span></div>
+      <div class="charts3">
+        <div class="well"><div class="sum-head"><span class="t-headline">With a prompt</span><span class="caption">gauge</span></div><div class="gauge" id="gauge2"></div></div>
+        <div class="ivory-card"><div class="sum-head"><span class="t-headline">Added per month</span><span class="caption" style="color:var(--ink-2)">line · on ivory</span></div><div class="kpi"><span class="v">13,965</span><span class="t-meta" style="color:var(--ink-2)">this year</span></div><div class="lc" id="lc2"></div></div>
+        <div class="well"><div class="sum-head"><span class="t-headline">Types</span><span class="caption">bars</span></div><div class="hb" id="hb2"></div></div>
+      </div>
+      <p class="t-meta" style="margin:0">A gauge for one ratio, a smooth line for time (hover it), thin bars for shares. Lit ticks and the top bar are ivory, the rest neutral; the accent marks only the tip or the current point.</p>
+    </div>
+
+    <div class="card panel c7" style="order:4">
+      <div class="caption"><span>Surfaces</span><span>raised · sunk · key</span></div>
+      <div class="swatches">
+        <div class="swatch"><i style="background:var(--page)"></i><b>Page</b><span>#050608</span></div>
+        <div class="swatch"><i style="background:var(--well)"></i><b>Well (grid)</b><span>#0A0B0D · sunk</span></div>
+        <div class="swatch"><i style="background:linear-gradient(180deg,var(--shell-a),var(--shell-b))"></i><b>Shell</b><span>#232427 → #191A1D</span></div>
+        <div class="swatch"><i style="background:linear-gradient(180deg,var(--card-a),var(--card-b));box-shadow:var(--raise)"></i><b>Card</b><span>#25262A → #1D1E21</span></div>
+        <div class="swatch"><i style="background:linear-gradient(180deg,var(--ivory-a),var(--ivory-b))"></i><b>Ivory key</b><span>#F6F1E7 → #D8D1C2</span></div>
+        <div class="swatch"><i style="background:linear-gradient(180deg,var(--accent-hi),var(--accent))"></i><b>Accent</b><span>Ember #F26A21</span></div>
+        <div class="swatch"><i style="background:var(--text)"></i><b>Text</b><span>#EEF0F5 · 15:1</span></div>
+        <div class="swatch"><i style="background:var(--text-2)"></i><b>Text 2</b><span>#9399A6 · 6.6:1</span></div>
+      </div>
+    </div>
+
+    <div class="card panel c5" style="order:2">
+      <div class="caption"><span>Radius</span><span>shadcn scale</span></div>
+      <div class="radii">
+        <div><i style="border-radius:6px;width:40px;height:40px"></i><b>6</b>inner keys</div>
+        <div><i style="border-radius:8px;width:48px;height:48px"></i><b>8 · md</b>controls, cells</div>
+        <div><i style="border-radius:12px"></i><b>12 · lg</b>cards, wells</div>
+        <div><i style="border-radius:14px;width:80px"></i><b>14 · xl</b>window</div>
+        <div><i style="border-radius:50%;width:34px;height:34px"></i><b>disc</b>dots, avatars</div>
+      </div>
+    </div>
+
+    <div class="card panel c6" style="order:6">
+      <div class="caption"><span>Keys</span><span>28 pt · 32 pt</span></div>
+      <div class="row-wrap">
+        <button class="key primary lg copykey" data-copy><svg viewBox="0 0 24 24"><use href="#i-copy"/></svg><span class="lbl"><span class="idle">Copy Prompt <kbd>⌘C</kbd></span><span class="done" style="display:inline-flex;gap:6px;align-items:center"><svg viewBox="0 0 24 24" style="width:14px;height:14px"><path class="chk" d="M5 12.5 10 17 19 7"/></svg>Copied</span></span></button>
+        <button class="key ivory lg">Selected</button>
+        <button class="key lg">Reveal</button>
+        <button class="key flat lg">Flat</button>
+        <button class="key lg" disabled>Disabled</button>
+      </div>
+      <div class="row-wrap">
+        <button class="key primary">Save search</button>
+        <button class="key ivory">Today</button>
+        <button class="key">Open</button>
+        <button class="key pressed">Pressed</button>
+        <button class="key icon"><svg><use href="#i-sliders"/></svg></button>
+        <button class="key icon"><svg><use href="#i-panel"/></svg></button>
+      </div>
+      <p class="t-meta" style="margin:0">One primary (accent) per view. Ivory marks what is selected. Press sinks the key 1 pt; Copy confirms in place.</p>
+    </div>
+
+    <div class="card panel c6" style="order:7">
+      <div class="caption"><span>Pills · segmented · field · toggle</span></div>
+      <div class="row-wrap">
+        <button class="pill on" data-toggle><span>Source</span><b>Midjourney</b><svg class="ic chev"><use href="#i-down"/></svg><span class="x"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></button>
+        <button class="pill" data-toggle><span>Size</span><b>Large</b><svg class="ic chev"><use href="#i-down"/></svg><span class="x"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></button>
+        <button class="pill ghosted"><svg class="ic" style="width:10px;height:10px"><use href="#i-plus"/></svg><span>Filter</span></button>
+      </div>
+      <div class="row-wrap">
+        <div class="seg"><span class="thumb"></span><button>1M</button><button class="on">6M</button><button>1Y</button></div>
+        <label class="field" style="width:220px"><svg class="ic"><use href="#i-search"/></svg><input placeholder="Search the library"></label>
+        <button class="tog" role="switch" aria-checked="true" aria-label="Ghost mode"></button>
+        <button class="tog" role="switch" aria-checked="false" aria-label="Off"></button>
+      </div>
+    </div>
+
+    <div class="card panel c5" style="order:5">
+      <div class="caption"><span>Type</span><span>Space Grotesk · Space Mono · dots</span></div>
+      <div class="spec">
+        <span class="r">display 40 mono</span><span class="t-display">23,193</span>
+        <span class="r">title 20 / 500</span><span class="t-title">Generated</span>
+        <span class="r">reading 15</span><span class="t-reading">A lighthouse on a basalt cliff</span>
+        <span class="r">headline 13 / 600</span><span class="t-headline">Libraries</span>
+        <span class="r">body 13</span><span class="t-body">Everything, Photos, Recent</span>
+        <span class="r">data 11.5 mono</span><span class="num" style="font-size:11.5px">3072 × 2048 · 8.4 MB</span>
+        <span class="r">meta 11</span><span class="t-meta">View · in Archive</span>
+        <span class="r">caption 10 mono</span><span class="caption">Indexed</span>
+      </div>
+    </div>
+
+    <div class="card panel c12" style="order:8">
+      <div class="caption"><span>Status · data · cards</span></div>
+      <div class="row-wrap">
+        <span class="chip"><i class="dot live"></i>Live</span>
+        <span class="chip"><i class="dot warn"></i>Offline</span>
+        <span class="chip"><i class="dot ghost"></i>Ghost</span>
+        <span class="chip src"><i class="dot mj"></i>Midjourney</span>
+        <span class="chip src"><i class="dot sd"></i>Stable Diffusion</span>
+        <span class="chip src"><i class="dot cam"></i>Camera</span>
+      </div>
+      <div class="bars">
+        <span>PNG</span><div class="bar"><i style="width:92%"></i></div><span class="n">19,402</span>
+        <span>JPEG</span><div class="bar"><i style="width:18%"></i></div><span class="n">3,614</span>
+        <span>WebP</span><div class="bar"><i style="width:4%"></i></div><span class="n">977</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="listrow"><div class="av">NP</div><div class="tx"><span>Neon portraits</span><small>Saved search · live</small></div><span class="chip"><i class="dot mj"></i>312</span></div>
+        <div class="listrow"><div class="av">PS</div><div class="tx"><span>Product shots</span><small>Saved search</small></div><span class="chip"><i class="dot sd"></i>87</span></div>
+      </div>
+    </div>
+
+    <div class="card panel c12" style="order:9">
+      <div class="caption"><span>Micro-motion</span><span>short, springy, only where something changed · all off with Reduce Motion</span></div>
+      <div class="table motion">
+        <div class="h">Motion</div><div class="h">What you see</div><div class="h">Timing</div><div class="h">SwiftUI</div>
+        <div>Travelling selection</div><div>The ivory key slides from the old row (or segment) to the new one</div><div class="num">0.38 s spring</div><div><code>matchedGeometryEffect</code> on one background</div>
+        <div>Rolling count</div><div>Each digit rolls to its new value, right to left</div><div class="num">0.5 s ease-out</div><div><code>.contentTransition(.numericText(value:))</code></div>
+        <div>First scan</div><div>File slots wait as faint corners; the beam reveals each file column by column (kawaii bunnies in six poses, pictures, a rare carrot); afterwards a bunny hops now and then; the found count rolls once a second</div><div class="num">45 ms / column</div><div><code>Canvas</code> in a <code>TimelineView(.animation)</code>, sprites as 12 × 12 bitmaps, stopped when the first thumbnails arrive</div>
+        <div>Pill on / off</div><div>Ivory fill springs in from 92%, the clear cross grows in</div><div class="num">0.28 s spring</div><div><code>.transition(.scale.combined(with: .opacity))</code></div>
+        <div>Key press</div><div>Sinks 1 pt and shrinks 1.5%; the shadow turns inward</div><div class="num">0.09 s</div><div><code>ButtonStyle</code> reading <code>isPressed</code></div>
+        <div>Copy confirm</div><div>Label slides to "Copied", the check draws itself, back after 1.4 s</div><div class="num">0.3 s</div><div><code>.symbolEffect(.bounce)</code> + <code>trim(from:to:)</code></div>
+        <div>Selection ring</div><div>Ring springs in from 106% around the thumbnail</div><div class="num">0.3 s spring</div><div><code>scaleEffect</code> on the ring layer only (never the image)</div>
+        <div>Prompt resolve</div><div>Words come in from a light blur, one after another</div><div class="num">28 ms / word</div><div><code>PhaseAnimator</code> or a custom <code>TextRenderer</code></div>
+        <div>Panel swap</div><div>Summary and detail cross-fade with a 4 pt blur and an 8 pt rise</div><div class="num">0.3 s</div><div><code>.transition(.blurReplace)</code></div>
+        <div>Charts</div><div>Gauge arc sweeps and its ticks light in order while the number counts; the line draws itself, the area fades in, the end ring pops; bars fill one after another; hover shows a crosshair and a value chip</div><div class="num">1.3 s ease-out</div><div><code>trim(from:to:)</code> on the arc and line, <code>KeyframeAnimator</code>, <code>chartOverlay</code></div>
+        <div>Live status</div><div>Activity panels tell what happens: thumbnails made one by one (working), a beam lighting the files it finds (scanning), a green check (done), a dot circling (waiting); the drive dot pings</div><div class="num">1.2 s loop</div><div><code>TimelineView(.animation)</code>, paused when idle</div>
+      </div>
+    </div>
+
+    <div class="card panel c12" style="order:10">
+      <div class="caption"><span>References to imitate</span><span>ideas only: the app stays free of third-party code</span></div>
+      <div class="table refs">
+        <div class="h">Reference</div><div class="h">What to take</div><div class="h">Where</div>
+        <div><a href="https://number-flow.barvian.me">NumberFlow</a></div><div>Digits that roll per place, with the separators keeping still</div><div>Header count, sidebar counts</div>
+        <div><a href="https://www.assistant-ui.com/docs/ui/dot-matrix">assistant-ui Dot Matrix</a></div><div>Tiny 5 × 5 status indicator with a blink pattern per state</div><div>Status bar activity (working, scanning, done, waiting)</div>
+        <div><a href="https://github.com/EmergeTools/Pow">Pow (EmergeTools)</a></div><div>Change effects in SwiftUI: a small reaction every time a value changes</div><div>Copy, Save search, a new image arriving</div>
+        <div><a href="https://createwithswift.com/animating-numeric-text-in-swiftui-with-the-content-transition-modifier">numericText</a></div><div>The native rolling digits, already in SwiftUI</div><div>Every changing number in mono</div>
+      </div>
+    </div>
+
+    <div class="card panel c12" style="order:11">
+      <div class="caption"><span>What changes from today</span></div>
+      <div class="table diff">
+        <div class="h">Thing</div><div class="h">Today</div><div class="h">Tactile</div>
+        <div>Selection</div><div class="was">System accent at 30%, thin marker</div><div>Ivory key, dark text, travels between rows; accent stays for the one primary action</div>
+        <div>Pills and keys</div><div class="was">Capsules, flat tints</div><div>8 pt radius keys, raised; active = ivory</div>
+        <div>Panels</div><div class="was">Frosted glass, 16 pt, drifting glow</div><div>Solid graphite, 12 pt, raised or sunk; no glow, no blur</div>
+        <div>Grid</div><div class="was">On the window colour</div><div>In a sunk well, so thumbnails pop; still never covered</div>
+        <div>Numbers</div><div class="was">Mono in places</div><div>Mono everywhere a number is data; changing digits roll; the one big number is Space Mono 40; mono caps for captions; dots only for activity</div>
+        <div>Library summary</div><div class="was">Tables with bars</div><div>Semicircle gauge (gradient on the arc only), smooth line with a soft area and hover, thin bars</div>
+        <div>Motion</div><div class="was">Reflow and fades</div><div>Plus the micro-motion above, all under 0.5 s and off with Reduce Motion</div>
+        <div>Icons</div><div class="was">Tinted per kind</div><div>Neutral line icons; colour only as small dots (sources, saved searches, status)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fmt = n => Math.round(n).toLocaleString("en-US");
+
+function tween(from, to, ms, step, done) {
+  if (reduce) { step(to); done && done(); return; }
+  const t0 = performance.now();
+  (function f(t) { const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); step(from + (to - from) * e); p < 1 ? requestAnimationFrame(f) : done && done(); })(t0);
+}
+
+/* ── Rolling digits ── */
+function roll(el, str) {
+  if (el.dataset.len !== String(str.length)) {
+    el.dataset.len = str.length; el.innerHTML = "";
+    [...str].forEach((ch, k) => {
+      const s = document.createElement("span"); s.className = "slot";
+      if (/\d/.test(ch)) { const st = document.createElement("span"); st.className = "strip-d"; st.style.setProperty("--k", str.length - k); for (let d = 0; d < 10; d++) { const n = document.createElement("span"); n.textContent = d; st.appendChild(n); } s.appendChild(st); }
+      else s.textContent = ch;
+      el.appendChild(s);
+    });
+  }
+  [...str].forEach((ch, k) => { const st = el.children[k].firstChild; if (st && st.classList) st.style.transform = `translateY(${-1.2 * +ch}em)`; });
+}
+
+/* ── Scenes: invented gradients and shapes, no real data ── */
+function rnd(seed) { let s = seed * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function scene(seed, tag) {
+  const r = rnd(seed), h1 = Math.floor(r() * 360), h2 = (h1 + 30 + Math.floor(r() * 120)) % 360, id = "g" + seed + tag;
+  const sx = 20 + r() * 60, sy = 25 + r() * 25, sr = 8 + r() * 16;
+  let shapes = "";
+  for (let i = 0; i < 3; i++) {
+    const y = 55 + i * 14 + r() * 6, pts = ["0,100", `0,${y}`];
+    for (let x = 12; x <= 100; x += 14) pts.push(`${x},${(y - 8 + r() * 16).toFixed(1)}`);
+    pts.push("100,100");
+    shapes += `<polygon points="${pts.join(" ")}" fill="hsl(${h1} ${30 + i * 8}% ${22 - i * 6}%)" opacity="${0.55 + i * 0.2}"/>`;
+  }
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h1} 55% 24%)"/><stop offset="1" stop-color="hsl(${h2} 65% 62%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#${id})"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="hsl(${h2} 90% 82%)" opacity=".9"/>${shapes}</svg>`;
+}
+const SUBJ = ["a lighthouse on a basalt cliff", "a glasshouse in a salt flat", "a night market under fine rain", "an observatory in deep snow", "a tram depot at blue hour", "a greenhouse full of ferns", "a desert motel sign", "a harbour crane in fog", "a ceramic studio at noon", "a mountain hut at first light"];
+const DET = ["long-exposure sea", "volumetric haze", "soft rim light", "wet asphalt reflections", "muted teal and amber", "pastel dusk sky", "grainy film stock", "low sun through dust", "quiet symmetry", "deep shadows"];
+const LENS = ["35 mm", "50 mm", "85 mm", "medium format", "anamorphic"];
+function promptFor(seed) {
+  const r = rnd(seed + 7), pick = a => a[Math.floor(r() * a.length)];
+  const d1 = Math.floor(r() * DET.length), d2 = (d1 + 1 + Math.floor(r() * (DET.length - 1))) % DET.length;
+  const subj = pick(SUBJ);
+  return { subj: subj[0].toUpperCase() + subj.slice(1), rest: `${DET[d1]}, ${DET[d2]}, ${pick(LENS)}.`, ar: ["3:2", "16:9", "4:5", "1:1"][Math.floor(r() * 4)], s: [100, 250, 400, 750][Math.floor(r() * 4)] };
+}
+
+/* ── Grid ── */
+const cells = document.getElementById("cells");
+let selected = null, gen = 0;
+function buildGrid(offset) {
+  gen++; let html = "", seed = 11 + offset, n = 0;
+  [["November 2026", 1284, 15], ["October 2026", 2031, 10]].forEach(([m, c, k]) => {
+    html += `<div class="month">${m}<span class="ct">${fmt(c)}</span></div><div class="cells">`;
+    for (let i = 0; i < k; i++, seed++, n++) html += `<div class="cell" data-seed="${seed}" style="--n:${n}"><div class="img">${scene(seed, "c" + gen)}</div><span class="src"><i style="background:var(--mj)"></i></span></div>`;
+    html += `</div>`;
+  });
+  cells.innerHTML = html;
+  if (selected) { const c = cells.querySelector(`[data-seed="${selected}"]`); c ? c.classList.add("sel") : deselect(); }
+}
+buildGrid(0);
+
+/* ── Inspector ── */
+const paneS = document.getElementById("paneSummary"), paneD = document.getElementById("paneDetail");
+const pv = document.getElementById("pv");
+function showDetail(seed) {
+  const p = promptFor(seed);
+  const old = pv.firstElementChild, nu = document.createElement("div");
+  nu.innerHTML = scene(seed, "pv"); nu.style.opacity = 0; pv.appendChild(nu);
+  requestAnimationFrame(() => { nu.style.opacity = 1; if (old) { old.style.opacity = 0; setTimeout(() => old.remove(), 200); } });
+  // Words resolve one after another; the subject is bold.
+  const sw = p.subj.split(" ");
+  const words = [...sw.map((w, k) => `<b>${w}</b>` + (k === sw.length - 1 ? "," : "")), ...p.rest.split(" ")];
+  document.getElementById("prompt").innerHTML = words.map((w, i) => `<span class="w" style="--n:${i}">${w}</span>`).join(" ");
+  document.getElementById("params").innerHTML = [`--ar ${p.ar}`, "--v 7", `--stylize ${p.s}`].map((t, i) => `<span class="chip" style="--n:${i}">${t}</span>`).join("");
+  document.getElementById("job").textContent = (seed * 2654435761 >>> 0).toString(16).padStart(8, "0") + "…" + (seed * 40503 % 65536).toString(16);
+  paneS.classList.add("hidden"); paneD.classList.remove("hidden");
+}
+function deselect() {
+  selected = null; cells.querySelectorAll(".cell.sel").forEach(x => x.classList.remove("sel"));
+  if (paneS.classList.contains("hidden")) { paneD.classList.add("hidden"); paneS.classList.remove("hidden"); drawSummary(); }
+}
+document.getElementById("gridwrap").addEventListener("click", e => {
+  const c = e.target.closest(".cell"); if (!c) return deselect();
+  cells.querySelectorAll(".cell.sel").forEach(x => x.classList.remove("sel")); c.classList.add("sel");
+  selected = c.dataset.seed; showDetail(+selected);
+});
+addEventListener("keydown", e => { if (e.key === "Escape") deselect(); });
+
+/* Copy: confirm in place */
+document.querySelectorAll(".copykey").forEach(b => b.addEventListener("click", () => {
+  b.classList.remove("copied"); void b.offsetWidth; b.classList.add("copied");
+  clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("copied"), 1400);
+}));
+
+/* ── Summary charts ── */
+let gid = 0;
+const later = f => requestAnimationFrame(() => requestAnimationFrame(f));
+const pol = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy + r * Math.sin(deg * Math.PI / 180)];
+
+// Semicircle gauge: a thick arc whose filled part carries the only gradient, fine ticks inside
+// (every fifth longer, lit up to the value, the tip in the accent), a big number inside the arc.
+function gauge(el, pct, sub) {
+  const id = "gg" + (++gid), cx = 130, cy = 128, R = 112, N = 61;
+  const [x0, y0] = pol(cx, cy, R, 180), [x1, y1] = pol(cx, cy, R, 360);
+  const arc = `M${x0} ${y0} A${R} ${R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  let s = `<svg viewBox="0 0 260 136"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${cx - R}" y1="0" x2="${cx + R}" y2="0">
+    <stop offset="0" style="stop-color:#5a5c63"/><stop offset=".45" style="stop-color:var(--ivory-a)"/><stop offset=".78" style="stop-color:var(--accent-hi)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs>
+    <path class="track-edge" d="${arc}"/><path class="track" d="${arc}"/><path class="prog" pathLength="100" d="${arc}" stroke="url(#${id})"/>`;
+  for (let i = 0; i < N; i++) {
+    const deg = 180 + 180 * i / (N - 1), major = i % 5 === 0, end = i === 0 || i === N - 1;
+    const [a, b] = pol(cx, cy, 96, deg), [c, d] = pol(cx, cy, end ? 80 : major ? 85 : 90, deg);
+    s += `<line class="tick${major ? " major" : ""}" style="--i:${i}" x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}"/>`;
+  }
+  el.innerHTML = s + `</svg><div class="center"><div class="val"><span class="gv">0.0</span><small>%</small></div><div class="sub">${sub}</div></div>`;
+  const prog = el.querySelector(".prog"), ticks = el.querySelectorAll(".tick"), gv = el.querySelector(".gv"), lit = Math.round((N - 1) * pct / 100);
+  later(() => { prog.style.strokeDashoffset = 100 - pct; ticks.forEach((t, i) => { t.classList.toggle("on", i < lit); t.classList.toggle("tip", i === lit); }); });
+  tween(0, pct, 1300, v => gv.textContent = v.toFixed(1));
+}
+
+// Smooth line over a soft area, dashed guides, a ring at the last point, crosshair and tooltip on hover.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+const ADDED = [820, 940, 1310, 1120, 1460, 1010, 890, 1720, 1380, 2031, 1284];
+function smooth(p) {
+  let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function lineChart(el, data, labels) {
+  const id = "lg" + (++gid), W = 316, H = 132, pt = 10, pb = 20, n = data.length, max = Math.max(...data) * 1.15;
+  const X = i => 4 + i * (W - 8) / (n - 1), Y = v => pt + (H - pt - pb) * (1 - v / max);
+  const pts = data.map((v, i) => [X(i), Y(v)]), line = smooth(pts), base = H - pb;
+  let s = `<svg viewBox="0 0 ${W} ${H}"><defs>
+    <linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lc-fill);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--lc-fill);stop-opacity:0"/></linearGradient>
+    <linearGradient id="${id}l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--lc-a)"/><stop offset="1" style="stop-color:var(--lc-b)"/></linearGradient></defs><g class="grid">`;
+  for (let k = 0; k < 4; k++) { const y = pt + k * (base - pt) / 3; s += `<line x1="0" x2="${W}" y1="${y}" y2="${y}"/>`; }
+  s += `</g><path class="ar" d="${line} L${X(n - 1)} ${base} L${X(0)} ${base} Z" fill="url(#${id}a)"/><path class="ln" pathLength="1" d="${line}" stroke="url(#${id}l)"/>`;
+  labels.forEach((l, i) => { if (n > 7 && i % 2 && i !== n - 1) return; s += `<text class="lab" x="${X(i)}" y="${H - 4}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${l}</text>`; });
+  s += `<circle class="end" cx="${X(n - 1)}" cy="${Y(data[n - 1])}" r="4"/><g class="hov"><line y1="${pt}" y2="${base}"/><circle r="3.5"/></g><rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg><span class="tip chip"></span>`;
+  el.innerHTML = s; el.classList.remove("drawn"); later(() => el.classList.add("drawn"));
+  const svg = el.querySelector("svg"), hl = el.querySelector(".hov line"), hc = el.querySelector(".hov circle"), tip = el.querySelector(".tip");
+  svg.addEventListener("mousemove", e => {
+    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(n - 1, Math.round((sx - 4) / ((W - 8) / (n - 1))))), x = X(i), y = Y(data[i]);
+    hl.setAttribute("x1", x); hl.setAttribute("x2", x); hc.setAttribute("cx", x); hc.setAttribute("cy", y);
+    tip.textContent = `${labels[i]} · ${fmt(data[i])}`; tip.style.left = (x / W * 100) + "%"; tip.style.top = (y / H * 100) + "%";
+  });
+}
+
+// Thin bars for shares: the top one ivory, the rest neutral, filling one after another.
+function bars(el, rows) {
+  const tot = rows.reduce((a, r) => a + r.n, 0);
+  el.innerHTML = rows.map((r, k) => `<div class="r" style="--k:${k}"><span class="nm"><i class="dot" style="background:${r.c}"></i>${r.k}</span><span class="n"><b>${fmt(r.n)}</b>${Math.round(100 * r.n / tot)}%</span><div class="tr"><i data-w="${100 * r.n / tot}"></i></div></div>`).join("");
+  later(() => el.querySelectorAll(".tr i").forEach(i => i.style.width = i.dataset.w + "%"));
+}
+const SRC = [{ k: "Midjourney", c: "var(--mj)", n: 18727 }, { k: "Camera", c: "var(--cam)", n: 2166 }, { k: "Unknown", c: "var(--unk)", n: 1676 }, { k: "Stable Diffusion", c: "var(--sd)", n: 1441 }];
+const TYPES = [{ k: "PNG", c: "var(--text-2)", n: 19402 }, { k: "JPEG", c: "var(--text-2)", n: 3614 }, { k: "WebP", c: "var(--text-2)", n: 977 }];
+let range = 11;
+function drawLine() { lineChart(document.getElementById("lc"), ADDED.slice(-range), MONTHS.slice(-range)); tween(0, ADDED.slice(-range).reduce((a, b) => a + b, 0), 900, v => document.getElementById("lcVal").textContent = fmt(v)); }
+function drawSummary() { gauge(document.getElementById("gauge"), 89.1, `<span class="num">21,384</span> of <span class="num">24,010</span> images`); drawLine(); bars(document.getElementById("hb"), SRC); }
+drawSummary();
+document.getElementById("lcRange").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { range = +b.dataset.r; drawLine(); } });
+gauge(document.getElementById("gauge2"), 68.4, "with a prompt, this quarter");
+lineChart(document.getElementById("lc2"), ADDED, MONTHS);
+bars(document.getElementById("hb2"), TYPES);
+
+/* ── Sidebar: travelling ivory key ── */
+const sidebar = document.getElementById("sidebar"), ind = document.getElementById("ind");
+function placeInd(row) { ind.style.transform = `translateY(${row.offsetTop + row.offsetHeight / 2 - 17}px)`; }
+placeInd(sidebar.querySelector(".row.sel"));
+sidebar.querySelectorAll(".row:not([data-nosel])").forEach(r => r.addEventListener("click", () => {
+  sidebar.querySelector(".row.sel")?.classList.remove("sel"); r.classList.add("sel"); placeInd(r);
+}));
+
+/* ── Segmented: sliding thumb ── */
+function placeThumb(seg) { const on = seg.querySelector("button.on"), t = seg.querySelector(".thumb"); t.style.width = on.offsetWidth + "px"; t.style.transform = `translateX(${on.offsetLeft}px)`; }
+document.querySelectorAll(".seg").forEach(seg => {
+  placeThumb(seg);
+  seg.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; seg.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); placeThumb(seg); });
+});
+
+/* ── Filters: pills, rolling count, grid refresh ── */
+const countEl = document.getElementById("count"), filters = document.getElementById("filters");
+const WEIGHT = [21844 / 24010, .41, .38, .66];
+function applyFilters() {
+  let n = 24010, key = 0;
+  filters.querySelectorAll("[data-toggle]").forEach(p => { if (p.classList.contains("on")) { n *= WEIGHT[+p.dataset.w]; key += 1 << +p.dataset.w; } });
+  roll(countEl, fmt(n)); buildGrid(key * 37);
+}
+roll(countEl, fmt(0)); requestAnimationFrame(() => requestAnimationFrame(() => roll(countEl, fmt(21844))));
+filters.querySelectorAll("[data-toggle]").forEach(p => p.addEventListener("click", () => { p.classList.toggle("on"); applyFilters(); }));
+document.getElementById("clear").addEventListener("click", () => { filters.querySelectorAll("[data-toggle].on").forEach(p => p.classList.remove("on")); applyFilters(); });
+document.querySelectorAll(".kit [data-toggle]").forEach(p => p.addEventListener("click", () => p.classList.toggle("on")));
+document.querySelectorAll(".tog").forEach(t => t.addEventListener("click", () => t.setAttribute("aria-checked", t.getAttribute("aria-checked") !== "true")));
+
+/* ── Live scan: indexed count climbs in dots, status turns to done ── */
+const FOUND = 24010; let indexed = 22726, pending = FOUND - indexed;
+const idxRoll = document.getElementById("idxRoll"), meter = document.getElementById("meter"), newCount = document.getElementById("newCount"), status = document.getElementById("status"), matrix = document.getElementById("matrix");
+// Intro: the digits roll up from zero, then each scan step rolls only the digits that change.
+roll(idxRoll, "00,000");
+setTimeout(() => { roll(idxRoll, fmt(indexed)); setTimeout(scanTick, 900); }, 350);
+requestAnimationFrame(() => meter.style.width = (100 * indexed / FOUND) + "%");
+function scanTick() {
+  const step = Math.min(pending, 18 + Math.floor(Math.random() * 40));
+  indexed += step; pending -= step;
+  roll(idxRoll, fmt(indexed)); meter.style.width = (100 * indexed / FOUND) + "%"; newCount.textContent = fmt(pending);
+  if (pending > 0) setTimeout(scanTick, reduce ? 50 : 420);
+  else { status.classList.add("finished"); activity(matrix, "done"); }
+}
+
+/* ── Activity matrices ── */
+/* Activity panels: fine dots, 14 x 6 by default (data-cols / data-rows for other sizes). Each one
+   shows, simplified, what is happening. Dots are only for activity, never for names or numbers.
+   - working: small thumbnails; the one being made is in the accent, then turns white (made), and the
+     next one starts; when all are made they rest, clear and start again.
+   - scanning: a beam crosses a field of faint files; every file it passes lights up (indexed).
+   - done: a green check.
+   - waiting: one dot with a fading tail runs around the edge. */
+const CHECK = [[3,2],[4,3],[5,4],[6,5],[7,4],[8,3],[9,2],[10,1],[11,0], [3,3],[4,4],[5,5],[7,5],[8,4],[9,3],[10,2],[11,1]];
+function activity(m, mode, onFound) {
+  clearInterval(m._t);
+  const MC = +(m.dataset.cols || 14), MR = +(m.dataset.rows || 6);
+  m.style.setProperty("--cols", MC); m.innerHTML = "<i></i>".repeat(MC * MR);
+  const cells = [...m.children], set = (x, y, c) => { const d = cells[y * MC + x]; if (d && x >= 0 && x < MC) d.className = c; };
+  if (mode === "done") {
+    const ox = Math.floor((MC - 14) / 2), oy = Math.floor((MR - 6) / 2);
+    later(() => CHECK.forEach(([x, y]) => set(x + ox, y + oy, "ok"))); return;
+  }
+  if (mode === "working") {
+    // 2 x 2 thumbnails on a 3-dot pitch, as many as fit.
+    const tiles = []; for (let ty = 0; ty + 2 <= MR; ty += 3) for (let tx = 0; tx + 2 <= MC; tx += 3) tiles.push([tx, ty]);
+    const paint = (k, c) => { const [tx, ty] = tiles[k]; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) set(tx + dx, ty + dy, c); };
+    tiles.forEach((_, k) => paint(k, "file"));
+    if (reduce) { tiles.forEach((_, k) => k < tiles.length / 2 && paint(k, "lit")); return; }
+    let k = 0;
+    m._t = setInterval(() => {
+      if (k < tiles.length) { if (k > 0) paint(k - 1, "lit"); paint(k, "acc"); k++; }
+      else if (k === tiles.length) { paint(k - 1, "lit"); k++; }
+      else if (k < tiles.length + 3) k++;                       // a short rest with every thumbnail made
+      else { tiles.forEach((_, j) => paint(j, "file")); k = 0; }
+    }, 240);
+    return;
+  }
+  if (mode === "scanning") {
+    const density = +(m.dataset.density || .34), speed = +(m.dataset.speed || 85);
+    let files, x;
+    const seed = () => { files = new Set(); cells.forEach((d, i) => { d.className = ""; if (Math.random() < density) { files.add(i); d.className = "file"; } }); x = -1; onFound && onFound(0, true); };
+    seed();
+    if (reduce) { files.forEach(i => { if (i % MC < MC / 2) cells[i].className = "lit"; }); return; }
+    m._t = setInterval(() => {
+      let found = 0;
+      for (let y = 0; y < MR; y++) {
+        const behind = x - 1;                                   // the beam has passed: files light up
+        if (behind >= 0 && behind < MC) { const i = y * MC + behind; cells[i].className = files.has(i) ? "lit" : ""; if (files.has(i)) found++; }
+        if (x >= 0 && x < MC) set(x, y, "acc");
+      }
+      if (found && onFound) onFound(found, false);
+      x++;
+      if (x > MC + 8) seed();                                   // rest, then a new folder
+    }, speed);
+    return;
+  }
+  if (mode === "waiting") {
+    const ring = [];
+    for (let x = 0; x < MC; x++) ring.push(x);
+    for (let y = 1; y < MR; y++) ring.push(y * MC + MC - 1);
+    for (let x = MC - 2; x >= 0; x--) ring.push((MR - 1) * MC + x);
+    for (let y = MR - 2; y > 0; y--) ring.push(y * MC);
+    if (reduce) return;
+    let k = 0;
+    m._t = setInterval(() => {
+      for (const d of cells) d.style.background = "";
+      for (let t = 0; t < 7; t++) { const d = cells[ring[(k - t + ring.length) % ring.length]]; d.style.background = t === 0 ? "var(--accent)" : `color-mix(in srgb, var(--accent) ${85 - t * 12}%, var(--dot-off))`; }
+      k = (k + 1) % ring.length;
+    }, 45);
+  }
+}
+activity(matrix, "scanning");
+activity(document.getElementById("mWave"), "working");
+activity(document.getElementById("mSweep"), "scanning");
+activity(document.getElementById("mDone"), "done");
+activity(document.getElementById("mSpin"), "waiting");
+
+/* ── First scan of a new library ──
+   The empty grid becomes a field of file slots (12 x 12 dots, only their corners showing). A beam
+   crosses it column by column and reveals what each file is: mostly bunnies in different poses, some
+   pictures, now and then a carrot in the accent. When the pass ends a few bunnies hop once in a while,
+   then the folder clears and the next one is read. The found count rolls at most once a second. */
+// '#' lit, 'o' blush, '*' accent (carrot), 'g' leaf, '.' off.
+const SPRITES = {  // bunnies drawn by Codex CLI on request, image and carrot ours
+  sit: [".....#..#...", "....##.##...", "....##.##...", "....##.##...", "....######..", "...########.", "...#####.##.", "...####o###.", "...#######..", ".##.#####...", "#########...", ".##.##.###.."],
+  hop: ["............", ".##..##.....", "..###.##....", "...###.##...", "....######..", "....#######.", ".##.####.###", "########o###", "..#########.", ".######..##.", "###.........", "............"],
+  front: ["....#..#....", "...##..##...", "...##..##...", "...##..##...", "...######...", "..########..", ".##########.", ".##.####.##.", ".#o######o#.", "..########..", "...######...", "...##..##..."],
+  wink: ["....#..#....", "...##..##...", "...##..##...", "...##..##...", "...######...", "..########..", ".##########.", ".##.###..##.", ".#o######o#.", "..########..", "...######...", "...##..##..."],
+  flop: ["....#.......", "...##.......", "...##..###..", "...##..#.##.", "...######.#.", "..########..", ".##########.", ".##.####.##.", ".#o######o#.", "..########..", "...######...", "...##..##..."],
+  sleep: ["........###.", ".........#..", "........###.", "............", "...####.....", ".###..####..", "..#########.", "##.#####..##", "########o###", "###########.", ".#########..", "............"],
+  image: ["############", "#..........#", "#.##.......#", "#.##.......#", "#..........#", "#......#...#", "#.....###..#", "#....#####.#", "#..#########", "#.##########", "############", "............"],
+  carrot: [".......g.g..", "........g...", "......gg.g..", ".......**...", "......***...", ".....***....", "....***.....", "...***......", "..***.......", ".**.........", "*...........", "............"],
+};
+const POOL = ["sit", "sit", "hop", "hop", "front", "front", "front", "wink", "flop", "flop", "sleep", "image", "image"];
+const HOPPERS = ["sit", "front", "wink", "flop"];
+function bunnyField(m, onFound) {
+  clearInterval(m._t); clearTimeout(m._h);
+  const MC = +m.dataset.cols, MR = +m.dataset.rows, T = 12, P = 14, speed = +(m.dataset.speed || 45);
+  m.style.setProperty("--cols", MC); m.innerHTML = "<i></i>".repeat(MC * MR);
+  const cells = [...m.children], cell = (x, y) => cells[y * MC + x];
+  const nx = Math.floor((MC + 2) / P), ny = Math.floor((MR + 2) / P);
+  const ox = Math.floor((MC - (nx * P - 2)) / 2), oy = Math.floor((MR - (ny * P - 2)) / 2);
+  const tiles = [];
+  for (let ty = 0; ty < ny; ty++) for (let tx = 0; tx < nx; tx++) tiles.push({ x0: ox + tx * P, y0: oy + ty * P, s: null });
+  const tileAt = (x, y) => tiles.find(t => x >= t.x0 && x < t.x0 + T && y >= t.y0 && y < t.y0 + T);
+  const CLS = { "#": "lit", "o": "blush", "*": "carrot", "g": "leaf" };
+  const pixel = (t, c, r) => (t.s && CLS[(SPRITES[t.s][r] || "")[c]]) || "";
+  const drawTile = (t, dy = 0) => { for (let r = 0; r < T; r++) for (let c = 0; c < T; c++) cell(t.x0 + c, t.y0 + r).className = pixel(t, c, r + dy); };
+  const corners = t => [[0, 0], [T - 1, 0], [0, T - 1], [T - 1, T - 1]].forEach(([c, r]) => cell(t.x0 + c, t.y0 + r).className = "file");
+  function seed() {
+    cells.forEach(d => d.className = "");
+    let carrot = false;
+    tiles.forEach(t => {
+      t.s = Math.random() < .12 ? null : POOL[Math.floor(Math.random() * POOL.length)];
+      if (t.s && !carrot && Math.random() < .08) { t.s = "carrot"; carrot = true; }   // one carrot at most
+      corners(t);
+    });
+  }
+  seed();
+  if (reduce) { tiles.forEach(t => drawTile(t)); return; }
+  let x = -1;
+  function scan() {
+    m._t = setInterval(() => {
+      const back = x - 1;
+      if (back >= 0 && back < MC) for (let y = 0; y < MR; y++) {
+        const t = tileAt(back, y);
+        cell(back, y).className = t ? pixel(t, back - t.x0, y - t.y0) : "";
+      }
+      if (back >= 0) tiles.forEach(t => { if (t.s && back === t.x0 + T - 1 && onFound) onFound(t.s); });
+      if (x >= 0 && x < MC) for (let y = 0; y < MR; y++) cell(x, y).className = "acc";
+      x++;
+      if (x > MC) { clearInterval(m._t); idle(0); }
+    }, speed);
+  }
+  // A few hops, then the next folder.
+  function idle(n) {
+    if (n >= 6) { m._h = setTimeout(() => { seed(); x = -1; m._h = setTimeout(scan, 600); }, 700); return; }
+    const pick = tiles.filter(t => HOPPERS.includes(t.s));
+    const t = pick[Math.floor(Math.random() * pick.length)];
+    if (t) { drawTile(t, 1); setTimeout(() => drawTile(t), 170); }
+    m._h = setTimeout(() => idle(n + 1), 700 + Math.random() * 700);
+  }
+  scan();
+}
+function firstScan(field, countEl) {
+  let found = 0, shown = -1; roll(countEl, fmt(0));
+  clearInterval(countEl._t);
+  countEl._t = setInterval(() => { if (found !== shown) { shown = found; roll(countEl, fmt(found)); } }, 1000);
+  bunnyField(field, () => { found += 23 + Math.floor(Math.random() * 40); });
+}
+firstScan(document.getElementById("fsKit"), document.getElementById("fsKitCount"));
+document.getElementById("fsToggle").addEventListener("click", e => {
+  const on = document.getElementById("main").classList.toggle("scanning-first");
+  e.currentTarget.classList.toggle("on", on);
+  const f = document.getElementById("fsApp");
+  if (on) firstScan(f, document.getElementById("fsAppCount")); else { clearInterval(f._t); clearTimeout(f._h); }
+});
+
+/* ── Accent ── */
+document.querySelectorAll(".sw").forEach(b => b.addEventListener("click", () => {
+  document.documentElement.dataset.accent = b.dataset.set;
+  document.querySelectorAll(".sw").forEach(x => x.setAttribute("aria-pressed", x === b));
+}));
+
+/* Fit the 1440 x 900 window to the viewport width. */
+function fit() { const f = document.getElementById("fit"), s = Math.min(1, (innerWidth - 48) / 1440); f.style.transform = `scale(${s})`; f.style.height = 900 * s + "px"; f.style.width = 1440 * s + "px"; }
+addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>

@@ -55,7 +55,7 @@ struct InspectorView: View {
                 .dsText(.metaStrong)
                 .padding(.horizontal, DS.Space.s)
                 .frame(height: DS.Size.badge)
-                .background(sourceTint(m.source).opacity(DS.Tint.fill), in: Capsule())
+                .sunk(radius: DS.Radius.inner, fill: DS.Palette.track)
                 .foregroundStyle(sourceTint(m.source))
                 .onTapGesture { model.addFilter(.source, m.source.rawValue) }
                 .help("Show only \(m.source.title) images")
@@ -82,14 +82,16 @@ struct InspectorView: View {
                 .lineSpacing(3)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
+            // One accent key per view: Copy Prompt. The others are raised graphite keys.
             HStack(spacing: DS.Space.s) {
-                Button { model.copy(.prompt) } label: {
-                    Text(model.copiedKind == .prompt ? "Copied" : "Copy Prompt")
-                }
-                .buttonStyle(.borderedProminent)
+                Button { model.copy(.prompt) } label: { CopyLabel(title: "Copy Prompt", copied: model.copiedKind == .prompt) }
+                    .buttonStyle(.primaryKey(large: true))
                 if hasParameters {
-                    Button(model.copiedKind == .text ? "Copied" : "Copy Text") { model.copy(.text) }
-                    Button(model.copiedKind == .parameters ? "Copied" : "Copy Parameters") { model.copy(.parameters) }
+                    Button { model.copy(.text) } label: { CopyLabel(title: "Copy Text", copied: model.copiedKind == .text) }
+                        .buttonStyle(.key)
+                    Button { model.copy(.parameters) } label: { CopyLabel(title: "Parameters", copied: model.copiedKind == .parameters) }
+                        .buttonStyle(.key)
+                        .help("Copy the parameters")
                 }
             }
             if let neg = m.generator?.negativePrompt, !neg.isEmpty {
@@ -157,9 +159,9 @@ struct InspectorView: View {
                 copiedExposure = false
             }
         } label: {
-            Text(copiedExposure ? "Copied" : "Copy Exposure")
+            CopyLabel(title: "Copy Exposure", copied: copiedExposure)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.primaryKey(large: true))
         .help("Copy the exposure (\(exposure))")
     }
 
@@ -200,9 +202,9 @@ struct InspectorView: View {
 
     var actions: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            HStack {
-                Button("Show in Finder") { model.revealInFinder() }
-                Button("Open") { model.openOriginal() }
+            HStack(spacing: DS.Space.s) {
+                Button("Show in Finder") { model.revealInFinder() }.buttonStyle(.key(large: true))
+                Button("Open") { model.openOriginal() }.buttonStyle(.key(large: true))
             }
             .disabled(!model.isOnline)
             if !model.isOnline {
@@ -323,6 +325,10 @@ struct PreviewImage: View {
         .aspectRatio(preview.aspect, contentMode: .fit)
         .frame(maxWidth: .infinity, maxHeight: DS.Size.previewMaxHeight)
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.cell))
+        // A sunk bezel around the image, like a screen set into the card.
+        .padding(DS.Space.iconGap)
+        .frame(maxWidth: .infinity)
+        .sunk(radius: DS.Radius.large)
         // The space an image can take here, so originals are decoded at this size and no larger.
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
             preview.box = CGSize(width: max(width, 1), height: DS.Size.previewMaxHeight)

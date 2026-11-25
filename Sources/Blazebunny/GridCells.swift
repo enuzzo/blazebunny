@@ -217,7 +217,7 @@ final class ThumbCell: NSCollectionViewItem {
         didSet {
             guard isSelected != oldValue else { return }
             view.layer?.borderWidth = isSelected ? DS.Size.selectionRing : 0
-            view.layer?.borderColor = NSColor.controlAccentColor.cgColor
+            view.layer?.borderColor = DS.Tint.accentNS.cgColor
             layoutImage(in: view.bounds)
         }
     }

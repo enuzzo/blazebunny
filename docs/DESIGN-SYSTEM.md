@@ -4,6 +4,37 @@ How big things are, and why. The code is the source of truth: `Sources/Blazebunn
 (tokens) and `Typeface.swift` (fonts). This page records the reasoning and where it came from, so the
 next decision starts from the same place instead of from taste.
 
+## The Tactile language (v3, 2026-11-25)
+
+Approved by the owner on the mockup `docs/design/mockup-v3-tactile.html` after several rounds; this
+replaces the dark frosted-glass language. What the owner asked for and why:
+
+- **Contrast and hierarchy**, not glow: graphite surfaces that feel raised or sunk. The window is a
+  shell (`shellTop` to `shellBottom`), the header, filters and grid sit in one sunk well (`well`), the
+  inspector is a raised card (`cardTop` to `cardBottom`), controls are raised keys (`keyTop` to
+  `keyBottom`). One set of modifiers builds them: `raised`, `raisedKey`, `sunk`, `ivoryKey`. No glass,
+  no blur, no glow ("the glow of the reference, no").
+- **The ivory key means "selected"** (sidebar row, active filter pill): `ivoryTop` to `ivoryBottom`
+  with `ink` / `ink2` content. Anything coloured that sits on ivory takes a dark variant so it keeps
+  about 4.5:1 (the ghost: `Tint.ghostInk`; the owner caught the light amber vanishing there).
+- **The accent (Ember `#F26A21`) means "do this"**: the one primary key of a view (`KeyStyle.primary`,
+  Copy Prompt), the selection ring, the tip of a chart, the scan beam. Set on the window with `.tint`.
+- **Radii: "medium" like shadcn.** The reference's corners were too round: 8 for controls and cells,
+  6 for a key inside a track, 12 for cards and wells, 14 for the window; discs only for dots; no capsules.
+- **Numbers stay type.** Space Mono; a number that changes rolls its digits (`numericText`). The owner
+  tried dot-matrix numerals (bitmap, then a sampled rounded font, rolling and snapping) and dropped them:
+  too much motion, not credible, "not for the sake of it".
+- **Dots are only for activity**, and each animation must tell what is happening: the status bar panel
+  (14 x 6: a beam lighting the files it finds while scanning, thumbnails made one by one while working,
+  a green check when done) and the first scan of a library (the bunny field: file slots revealed by the
+  beam as kawaii bunnies, pictures, a rare carrot; the bunnies were drawn by Codex CLI on request, the
+  first attempts looked like a llama and like space invaders). Pure functions of time in one `Canvas`,
+  paused when idle.
+- **Charts are refined graphics** (`Charts.swift`): a semicircle gauge with fine ticks and the only
+  gradient on its bar, a smooth line over a soft area with hover, thin bars. They use the space.
+- **Micro-motion** under 0.5 s: keys sink 1 pt when pressed, the ivory key springs in, copy confirms in
+  place with a check that draws itself, charts draw themselves once. Reduce Motion turns it all off.
+
 ## How to decide a size (the method)
 
 1. Start from what the information *is* (a title, a control label, a number you scan, a note), not
@@ -86,10 +117,11 @@ left-aligned on the same x.
   above and below a value that becomes a link). 4 pt for tight internals (icon padding, pill padding); 8
   and up between components.
 - Controls are 28 pt high (`DS.Size.control`); the header row is 52 pt; the footer 32 pt.
-- Radii: 2 (`hair`: histogram bars, tiny glyphs) / 4 / 6 / 8 for small things and thumbnails, 12 (`large`)
-  for the ghost outline, 16 for glass panels (all from `DS.Radius`). Capsules for pills: one capsule for the
-  whole filter row (`PillChrome`, used by `PillStyle` and by the filter pills). Status badges are
-  `DS.Size.badge` (22) high, whatever their kind.
+- Radii (Tactile, shadcn scale): 2 (`hair`: histogram bars, tiny glyphs), 4 (`small`: hover fills), 6
+  (`inner`: a key inside a track, chips), 8 (`medium`, `cell`: every control and thumbnail), 12 (`large`,
+  `panel`: cards, wells, the ghost outline), 14 (`window`). One key shape for the whole filter row
+  (`PillChrome`, used by `PillStyle` and by the filter pills); no capsules except the 4 pt chart bars.
+  Status badges are `DS.Size.badge` (22) high, whatever their kind.
 - Grid: thumbnails 80 to 360 pt (160 by default, steps of 40), month header 40 pt, selection ring 2 pt with
   the image stepping 4 pt back, source badge 18 pt with a 10 pt glyph (`DS.Size.thumbnail*`, `monthHeader`,
   `selectionRing`, `selectionInset`, `cellBadge`). Popovers 280 / 360 pt wide, sheets 380.
@@ -117,6 +149,9 @@ left-aligned on the same x.
   size; hierarchy comes from the section titles and spacing, not from many sizes.
 
 ## Sidebar: alive, not dull
+
+> Superseded by the Tactile language (2026-11-25): no glow, no material, neutral icons (colour only as
+> dots), the selected row is the ivory key. Kept as the record of how the sidebar got here.
 
 Owner's note (2026-11-17): the sidebar is too muted; it should feel lively and pleasant, like Claude's own
 session sidebar, without becoming a rainbow. Direction:
@@ -185,6 +220,10 @@ decorate. Tokens are in `DS.Motion`.
 - Never animate during a fast scroll; never put anything over the thumbnails.
 
 ## Themes (accent)
+
+> Tactile (2026-11-25): the default accent is Ember `#F26A21` (`DS.Tint.accent`), set on the window with
+> `.tint`. The themes below are still to be built; an accent theme now also has to work as the scan beam
+> and the tip of a chart.
 
 Owner (2026-11-17): offer a small choice of accents in Preferences, because people look at many photos for
 a long time and like to change or go monochrome. Deliberately NOT full theming: one accent plus one switch.

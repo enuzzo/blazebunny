@@ -24,6 +24,11 @@ enum Perf {
     /// before the half-size decode, to measure what that one saves. Development only.
     static let wholeThumbnailsOnly = isLogging && ProcessInfo.processInfo.environment["BB_WHOLE_THUMBNAILS"] == "1"
 
+    /// `BB_FIRST_SCAN_DEMO=1` (only with `BB_PERF_LOG`): the grid area shows the first-scan view (the
+    /// bunny field) whatever the library holds, so it can be looked at and pictured; a small demo
+    /// folder is listed too fast to see it. Development only.
+    static let firstScanDemo = isLogging && ProcessInfo.processInfo.environment["BB_FIRST_SCAN_DEMO"] == "1"
+
     /// Milliseconds since the process was started (the kernel's start time, so it includes dyld and
     /// everything before `main`).
     static func sinceLaunch() -> Double {

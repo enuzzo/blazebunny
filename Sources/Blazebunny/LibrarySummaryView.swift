@@ -15,14 +15,72 @@ struct LibrarySummaryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: DS.Space.xl) {
+            VStack(alignment: .leading, spacing: DS.Space.l) {
                 hero
-                if !s.kinds.isEmpty { breakdown("Types", s.kinds, label: { $0.uppercased() }) }
-                if !s.sources.isEmpty { breakdown("Sources", s.sources, label: sourceTitle) }
+                if s.total > 0 {
+                    block("With a prompt", note: "of \(s.total.formatted())") {
+                        GaugeChart(value: Double(s.withPrompt) / Double(max(1, s.total)),
+                                   caption: "\(s.withPrompt.formatted()) of \(s.total.formatted()) images")
+                    }
+                }
+                if months.count > 1 {
+                    block("Added per month", note: monthsNote) {
+                        LineAreaChart(values: months.map(\.count), labels: months.map { Self.monthLabel($0.month) })
+                    }
+                }
+                if !s.sources.isEmpty {
+                    block("Sources", note: nil) {
+                        ShareBars(rows: s.sources.prefix(6).map { .init(id: $0.value, name: sourceTitle($0.value), count: $0.count, dot: sourceDot($0.value)) })
+                    }
+                }
+                if !s.kinds.isEmpty {
+                    block("Types", note: nil) {
+                        ShareBars(rows: s.kinds.prefix(6).map { .init(id: $0.value, name: $0.value.uppercased(), count: $0.count) })
+                    }
+                }
                 details
             }
             .padding(DS.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The last twelve months that have images.
+    private var months: [MonthCount] { Array(model.summaryMonths.suffix(12)) }
+    private var monthsNote: String? {
+        guard let a = months.first, let b = months.last else { return nil }
+        return a.month.prefix(4) == b.month.prefix(4) ? String(a.month.prefix(4)) : "\(a.month.prefix(4))–\(b.month.prefix(4))"
+    }
+
+    /// "2025-03" → "Mar".
+    static func monthLabel(_ key: String) -> String {
+        let parts = key.split(separator: "-")
+        guard parts.count == 2, let m = Int(parts[1]), (1...12).contains(m) else { return key }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = .current
+        return calendar.shortMonthSymbols[m - 1]
+    }
+
+    /// A titled block of the summary, set apart from the one above by a hairline.
+    func block(_ title: String, note: String?, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).dsText(.headline)
+                Spacer()
+                if let note { Text(note.uppercased()).dsText(.caption, .number).foregroundStyle(.secondary) }
+            }
+            content()
+        }
+        .padding(.top, DS.Space.l)
+        .overlay(alignment: .top) { Rectangle().fill(DS.Palette.rowRule).frame(height: 1) }
+    }
+
+    func sourceDot(_ raw: String) -> Color {
+        switch ItemSource(rawValue: raw) {
+        case .midjourney: return DS.Tint.midjourney
+        case .stableDiffusion: return DS.Tint.stableDiffusion
+        case .camera: return DS.Tint.camera
+        default: return Color(white: 0.4)
         }
     }
 
@@ -40,6 +98,9 @@ struct LibrarySummaryView: View {
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                 Text(Self.tightened(s.total.formatted(), kern: -0.3 * DS.TextStyle.display.size))
                     .dsText(.display, .number)
+                    // The total rolls its digits when it changes (a scan, a filter).
+                    .contentTransition(.numericText(value: Double(s.total)))
+                    .animation(DS.Motion.roll, value: s.total)
                 Text(s.total == 1 ? "image" : "images")
                     .dsText(.body)
                     .foregroundStyle(.secondary)
@@ -60,37 +121,6 @@ struct LibrarySummaryView: View {
             out += piece
         }
         return out
-    }
-
-    func breakdown(_ title: String, _ values: [FacetValue], label: @escaping (String) -> String) -> some View {
-        let top = values.prefix(6)
-        let maxCount = max(1, top.map(\.count).max() ?? 1)
-        // One fixed width for every count in the table, sized for the longest one, so each bar
-        // starts and ends at the same x whatever its own number looks like.
-        let digits = top.map { $0.count.formatted().count }.max() ?? 1
-        let countWidth = CGFloat(digits) * DS.Size.monoDigitWidth
-        return InfoTable(title: title) {
-            ForEach(Array(top), id: \.value) { v in
-                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
-                    Text(label(v.value)).lineLimit(1)
-                    Spacer(minLength: DS.Space.s)
-                    // Neutral bar on a faint track: it shows proportion, not selection.
-                    ZStack(alignment: .trailing) {
-                        Capsule().fill(DS.Palette.dataTrack)
-                        Capsule().fill(DS.Palette.dataBar)
-                            .frame(width: max(2, DS.Size.dataBar * CGFloat(v.count) / CGFloat(maxCount)))
-                    }
-                    .frame(width: DS.Size.dataBar, height: DS.Size.dataBarHeight)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
-                    Text(v.count.formatted())
-                        .dsText(.label, .number)
-                        .frame(width: countWidth, alignment: .trailing)
-                }
-                .dsText(.label)
-                .frame(minHeight: DS.Size.control)
-                .overlay(alignment: .bottom) { Rectangle().fill(DS.Palette.rowRule).frame(height: 1) }
-            }
-        }
     }
 
     var details: some View {

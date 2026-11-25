@@ -88,6 +88,7 @@ struct ContentView: View {
         // The font modifier reads the environment, so it sits inside `.environment`.
         content
             .dsText(.body)
+            .tint(DS.Tint.accent)
             .environment(\.brandTypeface, useBrandTypeface && Typeface.isAvailable)
     }
 
@@ -98,7 +99,13 @@ struct ContentView: View {
         } detail: {
             DetailColumn(model: model)
                 .inspector(isPresented: $showInspector) {
+                    // The inspector is a raised card on the shell.
                     InspectorView(model: model)
+                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.large, style: .continuous))
+                        .raised()
+                        .padding(.vertical, DS.Space.s)
+                        .padding(.trailing, DS.Space.m)
+                        .background { WindowBackdrop() }
                         .inspectorColumnWidth(min: 300, ideal: 352, max: 520)
                 }
         }
@@ -198,13 +205,21 @@ struct DetailColumn: View {
                     Button("Open Folder…") { model.openFolderPanel() }.keyboardShortcut("o")
                 }
             } else {
-                HeaderRow(model: model)
-                Divider().overlay(DS.Palette.hairline)
-                GridArea(model: model)
+                // Header, filters and grid sit in one sunk well on the shell; thumbnails stay uncovered.
+                VStack(spacing: 0) {
+                    HeaderRow(model: model)
+                    Divider().overlay(DS.Palette.hairline)
+                    GridArea(model: model)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.large, style: .continuous))
+                .sunk()
+                .ghostOutline(model.currentIsGhost)
+                .padding(.top, DS.Space.s)
+                .padding(.horizontal, DS.Space.s)
             }
             StatusBar(model: model)
         }
-        .ghostOutline(model.currentIsGhost)
+        .background { WindowBackdrop() }
         .navigationTitle(model.viewTitle)
     }
 }
@@ -239,6 +254,14 @@ struct GridArea: View {
     let model: LibraryModel
 
     var body: some View {
+        if Perf.firstScanDemo {
+            FirstScanView(libraryName: model.currentLibrary?.name ?? model.viewTitle, found: model.counts.total)
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder var content: some View {
         switch model.contentState {
         case .grid:
             GridHost(model: model)
@@ -257,13 +280,17 @@ struct GridArea: View {
             }
             .frame(maxHeight: .infinity)
         case .looking:
-            ContentUnavailableView {
-                Label("Looking for images…", systemImage: "magnifyingglass")
-            } description: {
-                Text(model.isOnline ? "Listing the folder. This can take a while on a large or external disk."
-                                    : "The folder is not connected.")
+            if model.isOnline {
+                // The first scan: the empty grid tells what is happening (`FirstScanView`).
+                FirstScanView(libraryName: model.currentLibrary?.name ?? model.viewTitle, found: model.progress?.total ?? 0)
+            } else {
+                ContentUnavailableView {
+                    Label("Folder not connected", systemImage: "externaldrive.badge.xmark")
+                } description: {
+                    Text("Connect the disk to read this folder.")
+                }
+                .frame(maxHeight: .infinity)
             }
-            .frame(maxHeight: .infinity)
         case .noImages:
             ContentUnavailableView("No Images", systemImage: "photo.on.rectangle",
                                    description: Text("This folder has no supported images."))
@@ -313,6 +340,8 @@ struct PageHeader: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .fixedSize()
+                    .contentTransition(.numericText())
+                    .animation(DS.Motion.roll, value: subtitle)
             }
         }
     }
@@ -346,15 +375,21 @@ struct StatusBar: View {
                     .foregroundStyle(model.isOnline ? Color.secondary : DS.Tint.warning)
                     .help(model.isOnline ? "Folder connected" : "Folder not connected: browsing the cached index")
                 RichText(summary, .label)
+                    .contentTransition(.numericText())
+                    .animation(DS.Motion.roll, value: summary)
                 Spacer()
                 if let p = model.progress, p.phase != .done {
-                    ProgressView().controlSize(.small)
+                    // Activity in dots: a beam finding files while listing and reading, thumbnails being made.
+                    ActivityDots(mode: p.phase == .thumbnails ? .working : .scanning)
                     RichText(phaseText(p), .label)
                 } else if let failure = model.scanFailure {
                     // A scan that stopped must not leave a stale "listing" status behind.
                     Label("Scan stopped · Rescan with ⌘R", systemImage: "exclamationmark.triangle")
                         .foregroundStyle(DS.Tint.warning)
                         .help(failure)
+                } else if model.scanFinished, model.isOnline {
+                    ActivityDots(mode: .done)
+                    Text("Up to date").dsText(.label)
                 }
             }
         }

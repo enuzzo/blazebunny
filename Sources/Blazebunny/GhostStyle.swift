@@ -5,6 +5,9 @@ import SwiftUI
 /// about a ghost is deliberately easy to see.
 extension DS.Tint {
     static let ghost = Color(red: 0.95, green: 0.72, blue: 0.38)
+    /// The ghost on the ivory key (a selected row): a dark amber, about 4.7:1 on ivory. The light amber
+    /// above nearly vanishes there.
+    static let ghostInk = Color(red: 0.55, green: 0.34, blue: 0.05)
 }
 
 /// The one sentence that explains a ghost, used in every tooltip and note.
@@ -64,8 +67,8 @@ struct GhostBadge: View {
         }
         .padding(.horizontal, DS.Space.s + 2)
         .frame(height: DS.Size.badge)
-        .background(Capsule().fill(DS.Tint.ghost.opacity(DS.Tint.fill)))
-        .overlay(Capsule().strokeBorder(DS.Tint.ghost.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        .background(RoundedRectangle(cornerRadius: DS.Radius.inner, style: .continuous).fill(DS.Tint.ghost.opacity(DS.Tint.fill)))
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.inner, style: .continuous).strokeBorder(DS.Tint.ghost.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
         .help(GhostText.explanation)
     }
 }

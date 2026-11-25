@@ -105,13 +105,18 @@ enum DS {
         static let placeholder: CGFloat = 64
     }
 
+    /// The shadcn scale: "medium" (8) is every control, 12 is a card or a well, 14 the window.
+    /// Discs (dots, avatars) are round; nothing else is a capsule.
     enum Radius {
         static let small: CGFloat = 4
-        static let medium: CGFloat = 6
+        /// A key inside a sunk track (segmented control).
+        static let inner: CGFloat = 6
+        static let medium: CGFloat = 8
         static let cell: CGFloat = 8
-        /// The ghost outline around the content area.
+        /// Cards, wells and the ghost outline around the content area.
         static let large: CGFloat = 12
-        static let panel: CGFloat = 16
+        static let panel: CGFloat = 12
+        static let window: CGFloat = 14
         /// Tiny shapes: histogram bars, orientation glyphs.
         static let hair: CGFloat = 2
     }
@@ -124,10 +129,18 @@ enum DS {
         static let camera = Color(red: 0.486, green: 0.812, blue: 0.890)
         /// Location (GPS) group in the metadata inspector: rose #E2ABC6, matched lightness to the others.
         static let location = Color(red: 0.886, green: 0.671, blue: 0.776)
-        /// Text of an active filter: the system accent lightened for contrast on dark.
-        static var activeText: Color {
-            Color(nsColor: NSColor.controlAccentColor.blended(withFraction: 0.35, of: .white) ?? .controlAccentColor)
-        }
+        /// The accent (Ember): the one primary action, the selection ring, the tip of a chart.
+        /// Applied to the window with `.tint`, so `Color.accentColor` is this colour too.
+        static let accent = Color(red: 0.949, green: 0.416, blue: 0.129)
+        static let accentNS = NSColor(srgbRed: 0.949, green: 0.416, blue: 0.129, alpha: 1)
+        /// The top of an accent key's gradient.
+        static let accentHi = Color(red: 1.0, green: 0.549, blue: 0.290)
+        /// Text and icons on an accent fill (7:1 or better).
+        static let onAccent = Color(red: 0.110, green: 0.039, blue: 0.0)
+        /// The accent as text on the dark surfaces (4.5:1 or better).
+        static let accentText = Color(red: 1.0, green: 0.616, blue: 0.384)
+        /// Text of an active filter.
+        static var activeText: Color { accentText }
         /// One opacity for every tinted fill.
         static let fill: Double = 0.15
         /// Sidebar icons: one tint per kind of thing, matched in lightness. Colour sits on the icon
@@ -199,6 +212,27 @@ extension DS {
     /// Near-black surfaces and hairlines. The app is dark-only.
     enum Palette {
         static let window = Color(red: 0.047, green: 0.051, blue: 0.059)
+        /// Tactile surfaces: the shell (window chrome), the sunk well the grid sits in, raised cards,
+        /// raised keys, and the ivory key that marks what is selected. Top and bottom of each gradient.
+        static let shellTop = Color(red: 0.137, green: 0.141, blue: 0.153)
+        static let shellBottom = Color(red: 0.098, green: 0.102, blue: 0.114)
+        static let well = Color(red: 0.039, green: 0.043, blue: 0.051)
+        static let wellNS = NSColor(srgbRed: 0.039, green: 0.043, blue: 0.051, alpha: 1)
+        static let track = Color(red: 0.051, green: 0.055, blue: 0.063)
+        static let cardTop = Color(red: 0.145, green: 0.149, blue: 0.165)
+        static let cardBottom = Color(red: 0.114, green: 0.118, blue: 0.129)
+        static let keyTop = Color(red: 0.122, green: 0.125, blue: 0.137)
+        static let keyBottom = Color(red: 0.094, green: 0.098, blue: 0.110)
+        static let ivoryTop = Color(red: 0.965, green: 0.945, blue: 0.906)
+        static let ivoryBottom = Color(red: 0.847, green: 0.820, blue: 0.761)
+        /// Text and icons on ivory: primary and secondary.
+        static let ink = Color(red: 0.090, green: 0.086, blue: 0.102)
+        static let ink2 = Color(red: 0.369, green: 0.353, blue: 0.322)
+        /// Activity dots: off, a file not read yet, lit, a bunny's cheek.
+        static let dotOff = Color(red: 0.165, green: 0.169, blue: 0.188)
+        static let dotFile = Color(red: 0.239, green: 0.247, blue: 0.275)
+        static let dotLit = Color(red: 0.851, green: 0.859, blue: 0.886)
+        static let blush = Color(red: 0.957, green: 0.651, blue: 0.749)
         static let glow = Color(red: 0.30, green: 0.34, blue: 0.45)
         static let hairline = Color.white.opacity(0.09)
         /// Rules between table rows.
@@ -232,6 +266,10 @@ extension DS {
         static let view = Animation.easeOut(duration: 0.3)
         /// Hover and selection in the sidebar.
         static let quick = Animation.easeOut(duration: 0.12)
+        /// A key or pill turning on, a selection arriving: short and springy.
+        static let spring = Animation.spring(duration: 0.32, bounce: 0.28)
+        /// A number rolling to its new value.
+        static let roll = Animation.easeOut(duration: 0.45)
         /// The grid's reflow: how long thumbnails glide to their new place (ease-out), how long the
         /// width must rest before the reflow starts (a side panel has finished sliding), and the
         /// shortest time between two reflows while the size slider is dragged.
@@ -249,48 +287,71 @@ extension DS {
     }
 }
 
-/// Near-black window with one soft light in the upper left. It is deliberately still: an animated
-/// backdrop was redrawn 20 times a second and kept the idle app at 9 to 16% CPU (speed beats flourish).
+/// The window's shell: graphite, a little lighter at the top, still. No glow: surfaces carry the depth.
 struct WindowBackdrop: View {
     var body: some View {
-        ZStack {
-            DS.Palette.window
-            RadialGradient(
-                colors: [DS.Palette.glow.opacity(0.22), .clear],
-                center: UnitPoint(x: 0.12, y: 0.05),
-                startRadius: 0, endRadius: 720
-            )
-        }
-        .ignoresSafeArea()
+        LinearGradient(colors: [DS.Palette.shellTop, DS.Palette.shellBottom], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
     }
 }
 
-/// Frosted-glass container: sidebar, inspector panel, collection cards,
-/// popovers. Never used over the image grid. With Reduce Transparency it falls
-/// back to a solid fill.
-struct GlassPanel: ViewModifier {
-    var radius: CGFloat = DS.Radius.panel
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+// MARK: - Tactile surfaces
+
+/// A raised surface (card, key): a graphite gradient lit from above, a hairline highlight on its top
+/// edge and a short soft shadow under it.
+struct Raised: ViewModifier {
+    var radius: CGFloat = DS.Radius.large
+    var top = DS.Palette.cardTop
+    var bottom = DS.Palette.cardBottom
+    var shadow: CGFloat = 8
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        content
-            .background {
-                if reduceTransparency {
-                    shape.fill(DS.Palette.glassFillSolid)
-                } else {
-                    shape.fill(.ultraThinMaterial).overlay(shape.fill(DS.Palette.glassFill))
-                }
-            }
-            .overlay { shape.strokeBorder(DS.Palette.hairline) }
-            .clipShape(shape)
+        content.background {
+            shape.fill(LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom))
+                .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.09), .white.opacity(0.02)],
+                                                           startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                .shadow(color: .black.opacity(0.55), radius: shadow, y: shadow * 0.6)
+        }
+    }
+}
+
+/// A sunk surface (the grid's well, a track, a field): darker than what surrounds it, shaded from the
+/// top edge inwards, with a faint light on its lower lip.
+struct Sunk: ViewModifier {
+    var radius: CGFloat = DS.Radius.large
+    var fill = DS.Palette.well
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content.background {
+            shape.fill(fill.shadow(.inner(color: .black.opacity(0.75), radius: 3, y: 2)))
+                .overlay(shape.strokeBorder(.white.opacity(0.04), lineWidth: 1))
+        }
+    }
+}
+
+/// The ivory key: what is selected. Ink text sits on it.
+struct IvoryKey: ViewModifier {
+    var radius: CGFloat = DS.Radius.medium
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content.background {
+            shape.fill(LinearGradient(colors: [DS.Palette.ivoryTop, DS.Palette.ivoryBottom], startPoint: .top, endPoint: .bottom))
+                .overlay(shape.strokeBorder(.white.opacity(0.6), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.6), radius: 5, y: 3)
+        }
     }
 }
 
 extension View {
-    func glassPanel(radius: CGFloat = DS.Radius.panel) -> some View {
-        modifier(GlassPanel(radius: radius))
+    func raised(radius: CGFloat = DS.Radius.large) -> some View { modifier(Raised(radius: radius)) }
+    func raisedKey(radius: CGFloat = DS.Radius.medium) -> some View {
+        modifier(Raised(radius: radius, top: DS.Palette.keyTop, bottom: DS.Palette.keyBottom, shadow: 3))
     }
+    func sunk(radius: CGFloat = DS.Radius.large, fill: Color = DS.Palette.well) -> some View { modifier(Sunk(radius: radius, fill: fill)) }
+    func ivoryKey(radius: CGFloat = DS.Radius.medium) -> some View { modifier(IvoryKey(radius: radius)) }
 }
 
 /// Sidebar rows: icon in a fixed column, a little air before the text.
@@ -303,27 +364,17 @@ struct SidebarLabelStyle: LabelStyle {
     }
 }
 
-/// A soft coloured light behind the sidebar so the glass has something to refract: violet at the top,
-/// a cool blue low down. Still (no timeline), and absent (solid window colour only) when Reduce
-/// Transparency is on.
-struct SidebarGlow: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    var body: some View {
-        if !reduceTransparency {
-            ZStack {
-                RadialGradient(colors: [DS.Tint.library.opacity(0.13), .clear],
-                               center: UnitPoint(x: 0.15, y: 0.02), startRadius: 0, endRadius: 460)
-                RadialGradient(colors: [Color(red: 0.30, green: 0.52, blue: 1.0).opacity(0.10), .clear],
-                               center: UnitPoint(x: 0.85, y: 0.98), startRadius: 0, endRadius: 480)
-            }
-            .allowsHitTesting(false)
-        }
+/// Whether the row being drawn is the selected one: its content switches to ink on the ivory key.
+private struct RowSelectedKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var rowSelected: Bool {
+        get { self[RowSelectedKey.self] }
+        set { self[RowSelectedKey.self] = newValue }
     }
 }
 
-/// What every sidebar row shares: 28 pt height, a visible hover, and a clearly tinted selection with a
-/// thin marker at its leading edge. The system's grey selection is switched off (`SidebarTableTweaks`).
+/// What every sidebar row shares: 28 pt height, a visible hover, and the selected row as an ivory key
+/// with ink content. The system's grey selection is switched off (`SidebarTableTweaks`).
 struct SidebarRowChrome: ViewModifier {
     var selected: Bool
     @State private var hovering = false
@@ -333,25 +384,20 @@ struct SidebarRowChrome: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.medium, style: .continuous)
         content
             .frame(height: DS.Size.sidebarRow)
-            // Content sits flush with the section title; the fill is drawn around it, not by padding it.
+            .environment(\.rowSelected, selected)
+            // Content sits flush with the section title; the key is drawn around it, not by padding it.
             .background {
                 if selected {
-                    shape.fill(Color.accentColor.opacity(DS.Tint.selection)).padding(.horizontal, -DS.Space.xs)
+                    Color.clear.ivoryKey().padding(.horizontal, -DS.Space.s).padding(.vertical, 1)
+                        .transition(.scale(scale: 0.94).combined(with: .opacity))
                 } else if hovering {
-                    shape.fill(DS.Palette.hover).padding(.horizontal, -DS.Space.xs)
-                }
-            }
-            .overlay(alignment: .leading) {
-                if selected {
-                    Capsule().fill(Color.accentColor)
-                        .frame(width: DS.Size.sidebarMarkerWidth, height: DS.Size.sidebarMarkerHeight)
-                        .padding(.leading, -DS.Space.xs + 1)
+                    shape.fill(DS.Palette.hover).padding(.horizontal, -DS.Space.s)
                 }
             }
             .contentShape(shape)
             .onHover { hovering = $0 }
             .animation(reduceMotion ? nil : DS.Motion.quick, value: hovering)
-            .animation(reduceMotion ? nil : DS.Motion.quick, value: selected)
+            .animation(reduceMotion ? nil : DS.Motion.spring, value: selected)
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
@@ -385,41 +431,131 @@ struct SidebarHeader: View {
 }
 
 /// The one style for everything in the filter row: filter pills and the
-/// actions next to them. Neutral outline when off, tinted fill when on.
+/// actions next to them. A raised graphite key when off, the ivory key when on.
 struct PillStyle: ButtonStyle {
     var isOn = false
     var tint: Color = .accentColor
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(isOn ? tint : .primary)
+            .foregroundStyle(isOn ? DS.Palette.ink : .primary)
             .padding(.horizontal, DS.Space.pillInset)
             .pillChrome(isOn: isOn, tint: tint, isPressed: configuration.isPressed)
-            .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 
-/// The pill itself: label type, 28 pt height, neutral outline when off, tinted fill when on. Shared
-/// by `PillStyle` (one button) and the filter pills (a button and a clear button in one capsule).
+/// The pill itself: label type, 28 pt height, 8 pt corners. Off: a raised graphite key. On: the ivory
+/// key, which springs in. Pressed: it sinks a point. Shared by `PillStyle` (one button) and the filter
+/// pills (a button and a clear button in one key).
 struct PillChrome: ViewModifier {
     var isOn: Bool
     var tint: Color
     var isPressed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.medium, style: .continuous)
         content
             .dsText(.label)
             .frame(height: DS.Size.control)
             .background {
-                Capsule().fill(isOn ? tint.opacity(DS.Tint.fill) : (isPressed ? DS.Palette.pressed : DS.Palette.hitArea))
-                if !isOn { Capsule().strokeBorder(DS.Palette.controlStroke) }
+                if isOn {
+                    Color.clear.ivoryKey().transition(.scale(scale: 0.92).combined(with: .opacity))
+                } else if isPressed {
+                    Color.clear.sunk(radius: DS.Radius.medium, fill: DS.Palette.track)
+                } else {
+                    Color.clear.raisedKey()
+                }
             }
-            .contentShape(Capsule())
+            .contentShape(shape)
+            .offset(y: isPressed ? 1 : 0)
+            .scaleEffect(isPressed ? 0.98 : 1)
+            .animation(reduceMotion ? nil : DS.Motion.spring, value: isOn)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.09), value: isPressed)
     }
 }
 
 extension View {
     func pillChrome(isOn: Bool, tint: Color = .accentColor, isPressed: Bool = false) -> some View {
         modifier(PillChrome(isOn: isOn, tint: tint, isPressed: isPressed))
+    }
+}
+
+/// Buttons outside the filter row. `.primary`: the one accent key of a view (Copy Prompt).
+/// `.plain`: a raised graphite key. Both 28 pt (`.large`: 32 pt), 8 pt corners; pressing sinks them.
+struct KeyStyle: ButtonStyle {
+    enum Kind { case primary, plain }
+    var kind: Kind = .plain
+    var large = false
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.medium, style: .continuous)
+        return configuration.label
+            .dsText(large ? .body : .label)
+            .fontWeight(kind == .primary ? .semibold : .medium)
+            .foregroundStyle(kind == .primary ? DS.Tint.onAccent : Color.primary)
+            .padding(.horizontal, large ? 14 : DS.Space.m)
+            .frame(height: large ? 32 : DS.Size.control)
+            .background {
+                switch (kind, pressed) {
+                case (_, true) where kind == .plain:
+                    Color.clear.sunk(radius: DS.Radius.medium, fill: DS.Palette.track)
+                case (.primary, _):
+                    shape.fill(LinearGradient(colors: [DS.Tint.accentHi, DS.Tint.accent], startPoint: .top, endPoint: .bottom))
+                        .overlay(shape.strokeBorder(.white.opacity(0.3), lineWidth: 0.5))
+                        .shadow(color: .black.opacity(pressed ? 0.3 : 0.6), radius: pressed ? 1 : 5, y: pressed ? 1 : 3)
+                default:
+                    Color.clear.raisedKey()
+                }
+            }
+            .contentShape(shape)
+            .opacity(isEnabled ? 1 : 0.4)
+            .offset(y: pressed ? 1 : 0)
+            .scaleEffect(pressed ? 0.985 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.09), value: pressed)
+    }
+}
+
+extension ButtonStyle where Self == KeyStyle {
+    static var key: KeyStyle { KeyStyle() }
+    static var primaryKey: KeyStyle { KeyStyle(kind: .primary) }
+    static func key(large: Bool) -> KeyStyle { KeyStyle(large: large) }
+    static func primaryKey(large: Bool) -> KeyStyle { KeyStyle(kind: .primary, large: large) }
+}
+
+/// A label that confirms a copy in place: the title slides up and away, "Copied" with a check that
+/// draws itself slides in, then it comes back.
+struct CopyLabel: View {
+    let title: String
+    let copied: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Text(title).opacity(copied ? 0 : 1).offset(y: copied ? -6 : 0)
+            HStack(spacing: DS.Space.iconGap) {
+                CheckShape().trim(from: 0, to: copied ? 1 : 0)
+                    .stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    .frame(width: 11, height: 9)
+                Text("Copied")
+            }
+            .opacity(copied ? 1 : 0).offset(y: copied ? 0 : 6)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .animation(reduceMotion ? nil : DS.Motion.spring, value: copied)
+    }
+}
+
+struct CheckShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.midY + r.height * 0.05))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.38, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        return p
     }
 }

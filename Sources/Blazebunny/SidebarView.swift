@@ -12,7 +12,6 @@ struct SidebarView: View {
     @State private var pendingRename: Task<Void, Never>?
     @State private var pendingForget: SavedLibrary?
     @State private var pendingDelete: SavedSearch?
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var selection: Binding<SidebarItem?> {
         Binding(get: { model.sidebarSelection }, set: { selectedSince = Date(); model.selectSidebar($0) })
@@ -60,7 +59,7 @@ struct SidebarView: View {
                 Section {
                     ForEach(BuiltInView.allCases.filter { $0 != .all }) { v in
                         SidebarRowContent {
-                            Image(systemName: v.symbol).foregroundStyle(viewTint(v))
+                            Image(systemName: v.symbol)
                         } title: {
                             Text(v.title)
                         }
@@ -109,13 +108,11 @@ struct SidebarView: View {
             .padding(DS.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // One continuous backdrop behind everything, titlebar and footer included, so the light never
-        // stops at an edge: it is applied outside the list and its safe-area insets.
+        // The sidebar sits on the window's graphite shell, titlebar and footer included: applied outside
+        // the list and its safe-area insets. No glass, no glow.
         .background {
             ZStack {
                 WindowBackdrop()
-                SidebarGlow()
-                if !reduceTransparency { Rectangle().fill(.ultraThinMaterial).opacity(0.5) }
                 SidebarTableTweaks()
             }
             .ignoresSafeArea()
@@ -140,7 +137,7 @@ struct SidebarView: View {
     @ViewBuilder func libraryRow(_ lib: SavedLibrary) -> some View {
         if renamingPath == lib.path {
             SidebarRowContent {
-                Image(systemName: "photo.stack").foregroundStyle(DS.Tint.library)
+                Image(systemName: "photo.stack")
             } title: {
                 TextField("Name", text: $draftName)
                     .textFieldStyle(.plain)
@@ -150,15 +147,17 @@ struct SidebarView: View {
                     .onChange(of: renameFocused) { _, focused in if !focused { commitRename(lib) } }
             }
         } else {
+            // On the selected row's ivory key the ghost's amber turns dark, so it keeps its contrast.
+            let selected = model.sidebarSelection == .library(lib.path)
             SidebarRowContent(accessory: AnyView(LibraryCount(model: model, path: lib.path))) {
-                if lib.isGhost { GhostIcon(size: DS.Size.iconRow) } else { Image(systemName: "photo.stack").foregroundStyle(DS.Tint.library) }
+                if lib.isGhost { GhostIcon(size: DS.Size.iconRow, tint: selected ? DS.Tint.ghostInk : DS.Tint.ghost) } else { Image(systemName: "photo.stack") }
             } title: {
                 Text(lib.name)
             }
             .overlay {
                 if lib.isGhost {
                     RoundedRectangle(cornerRadius: DS.Radius.medium, style: .continuous)
-                        .strokeBorder(DS.Tint.ghost.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .strokeBorder((selected ? DS.Tint.ghostInk : DS.Tint.ghost).opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                         .padding(.horizontal, -DS.Space.xs)
                 }
             }
@@ -170,20 +169,12 @@ struct SidebarView: View {
         }
     }
 
-    func viewTint(_ v: BuiltInView) -> Color {
-        switch v {
-        case .generated: return DS.Tint.midjourney
-        case .photos: return DS.Tint.camera
-        default: return .secondary
-        }
-    }
-
     /// One folder of the library. Clicking shows everything inside it, subfolders included.
     @ViewBuilder func folderRow(_ row: FolderRow) -> some View {
         SidebarRowContent(depth: row.node.depth - 1, chevronColumn: true, expanded: row.hasChildren ? row.isExpanded : nil,
                           count: row.node.subtreeCount,
                           onToggle: { model.toggleFolder(row.id) }) {
-            Image(systemName: "folder").foregroundStyle(DS.Tint.folder)
+            Image(systemName: "folder")
         } title: {
             Text(row.node.name)
         }

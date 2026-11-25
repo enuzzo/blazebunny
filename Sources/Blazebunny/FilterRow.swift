@@ -111,12 +111,13 @@ struct FilterPill: View {
                 }
             } label: {
                 HStack(spacing: DS.Space.xs) {
+                    // On the ivory key the words turn ink: the key itself says "active".
                     Text(on ? "\(title):" : title)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(on ? DS.Palette.ink2 : .secondary)
                     if on {
                         Text(vals.count > 2 ? vals.prefix(2).joined(separator: ", ") + " +\(vals.count - 2)" : vals.joined(separator: ", "))
                             .dsText(.labelStrong)
-                            .foregroundStyle(tint == .accentColor ? DS.Tint.activeText : tint)
+                            .foregroundStyle(DS.Palette.ink)
                             .lineLimit(1)
                     } else {
                         Image(systemName: "chevron.down").dsIcon(DS.Size.microIcon, weight: .semibold).foregroundStyle(.secondary)
@@ -140,7 +141,7 @@ struct FilterPill: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Palette.ink2)
                 .help("Clear \(title)")
                 .accessibilityLabel("Clear \(title)")
             }
@@ -386,7 +387,7 @@ struct DatePopoverContent: View {
 
     func preset(_ title: String, _ range: @escaping () -> (Date?, Date?)) -> some View {
         Button(title) { let r = range(); model.setDateRange(from: r.0, to: r.1) }
-            .buttonStyle(.bordered)
+            .buttonStyle(.key)
             .controlSize(.small)
     }
 }

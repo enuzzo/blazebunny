@@ -278,6 +278,21 @@ line-ghost icon, dashed outline (dashed = temporary/anonymous), a "Ghosts" sideb
 badge and "Deleted when closed". The title inside the frame stays at the normal `title` size: the
 frame carries the signal, the text stays calm.
 
+## Full-screen viewer
+
+A borderless window over the whole screen (menu bar and Dock hide), so nothing but the image and,
+while the mouse moves, two raised cards: the top bar (close, name, "n of N", zoom keys, Open) and the
+thumbnail strip. They hide again after 1.6 s at rest and as soon as a key is pressed; the cursor hides
+with them. The current zoom step is the one accent key; the current strip cell has the accent ring.
+
+- Backgrounds (`DS.Palette.viewer*`): black (default), white, cream (a warm paper white, 0.961/0.937/0.886),
+  frame (the shell's graphite with the image on an ivory mat), or a custom sRGB colour.
+- `DS.Size.viewerStripCell` 56: two sidebar rows tall, big enough to tell images apart, small enough that
+  fifteen cells fit under a laptop's image. `viewerMat` 28 (the mat of "frame", like a print's margin) and
+  `viewerMargin` 24 (`Space.xl`, the window's outer rhythm). `viewerSideArrow` 88: a wide click target at
+  each edge for stepping with the mouse.
+- Radii: cells and mat 8 (`Radius.cell`), cards 12, as everywhere else.
+
 ## Where to look when deciding (and what each is good for)
 
 Check these before inventing a size or a pattern, and add what you learn here.

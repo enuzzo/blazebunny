@@ -47,6 +47,8 @@ struct GridView: NSViewRepresentable {
                                                name: NSView.frameDidChangeNotification, object: scroll.contentView)
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.boundsChanged),
                                                name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.revealSelection),
+                                               name: .gridRevealSelection, object: nil)
         context.coordinator.collectionView = cv
         context.coordinator.fill = fill
         GridStats.collectionView = cv
@@ -304,6 +306,14 @@ struct GridView: NSViewRepresentable {
             model.thumbnails.prioritize(ids)
         }
 
+        /// The viewer moved the selection: select it in the grid too and bring it on screen.
+        @objc func revealSelection() {
+            restoreSelection()
+            guard let cv = collectionView, let id = model.selection.last, let path = snapshot.indexPath(ofID: id) else { return }
+            cv.scrollToItems(at: [path], scrollPosition: .nearestHorizontalEdge)
+            cv.window?.makeFirstResponder(cv)
+        }
+
         func scrollToTop() {
             guard let scroll = collectionView?.enclosingScrollView else { return }
             scroll.contentView.scroll(to: .zero)
@@ -478,12 +488,23 @@ final class GridCollectionView: NSCollectionView {
 
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 36 { model?.openOriginal(); return }  // Return
+        if event.keyCode == 49, event.modifierFlags.intersection([.command, .control, .option]).isEmpty {  // Space
+            model?.openViewer(); return
+        }
         if event.keyCode == 53, !selectionIndexPaths.isEmpty {  // Esc: back to the library summary
             selectionIndexPaths = []
             model?.selection = []
             return
         }
         super.keyDown(with: event)
+    }
+
+    // Double-click on a thumbnail opens the viewer (after the click has selected it).
+    override func mouseDown(with event: NSEvent) {
+        super.mouseDown(with: event)
+        guard event.clickCount == 2 else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        if indexPathForItem(at: point) != nil { model?.openViewer() }
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {

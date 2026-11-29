@@ -21,6 +21,10 @@ final class LibraryModel {
     private(set) var detail: ItemDetail?
     /// The inspector's large image.
     @ObservationIgnored let preview = PreviewModel()
+    /// The full-screen viewer's image (its own box and cache, so the inspector's stays as it was).
+    @ObservationIgnored let viewerPreview = PreviewModel()
+    /// True while the full-screen viewer is open: selection steps feed its image, not the inspector's.
+    var viewerOpen = false
     private(set) var progress: ScanProgress? {
         didSet { let done = progress?.phase == .done; if done != scanFinished { scanFinished = done } }
     }
@@ -197,6 +201,8 @@ final class LibraryModel {
     private func dropCurrentLibrary() {
         stopScan()
         thumbnails.library = nil
+        // A library that goes away (another one chosen, a ghost closed) takes the viewer with it.
+        closeViewer()
         preview.reset()
         library = nil
         currentPath = nil
@@ -248,6 +254,8 @@ final class LibraryModel {
         selection = []
         detail = nil
         grid.clear()
+        // A library that goes away (another one chosen, a ghost closed) takes the viewer with it.
+        closeViewer()
         preview.reset()
         progress = nil
         errorMessage = nil
@@ -608,6 +616,8 @@ final class LibraryModel {
         }
         // The image follows every step at once (it is the grid's thumbnail, already in memory).
         showPreview(id: id, previous: previous)
+        // The inspector is hidden behind the viewer: its text waits until the viewer closes.
+        if viewerOpen { return }
         // The text below it is costly to lay out (10 to 20 ms of the main thread), so while an arrow
         // key is held it follows about ten times a second, and always ends on the last image.
         let wait = Self.detailInterval - Date().timeIntervalSince(lastDetailUpdate)
@@ -624,7 +634,7 @@ final class LibraryModel {
 
     private static let detailInterval: TimeInterval = 0.1
 
-    private func loadDetail(_ id: Int64) {
+    func loadDetail(_ id: Int64) {
         lastDetailUpdate = Date()
         detail = try? library?.index.detail(id: id)
     }
@@ -635,12 +645,15 @@ final class LibraryModel {
         return PreviewModel.Request(id: item.id, url: lib.root.appendingPathComponent(item.relPath), width: item.width, height: item.height)
     }
 
-    private func showPreview(id: Int64, previous: Int64?) {
+    func showPreview(id: Int64, previous: Int64?) {
         guard let position = grid.position(ofID: id), let request = previewRequest(at: position) else { preview.clear(); return }
         let item = grid.items[position]
         let from = previous.flatMap { grid.position(ofID: $0) }
         let direction = from.map { (position - $0).signum() } ?? 0
-        let around = PreviewDecoder.neighbours(of: position, count: grid.items.count, direction: direction)
+        // The viewer moves faster and further: more neighbours ahead, two behind.
+        let around = viewerOpen
+            ? PreviewDecoder.neighbours(of: position, count: grid.items.count, direction: direction, ahead: 3, behind: 2)
+            : PreviewDecoder.neighbours(of: position, count: grid.items.count, direction: direction)
         let isVideo = ItemKind(pathExtension: (item.relPath as NSString).pathExtension).isVideo
         let neighbours = around.compactMap { p -> PreviewModel.Request? in
             guard !ItemKind(pathExtension: (grid.items[p].relPath as NSString).pathExtension).isVideo else { return nil }
@@ -648,7 +661,7 @@ final class LibraryModel {
         }
         let location = thumbnails.location(for: item)
         let atHand = thumbnails.best(id)
-        preview.show(request, thumbnail: atHand?.image, thumbnailIsWhole: atHand?.detail != .small,
+        (viewerOpen ? viewerPreview : preview).show(request, thumbnail: atHand?.image, thumbnailIsWhole: atHand?.detail != .small,
                      decodeOriginal: isOnline && !isVideo, neighbours: neighbours,
                      loadThumbnail: location.map { loc in { [thumbnails] done in thumbnails.load(id, at: loc, completion: done) } })
     }

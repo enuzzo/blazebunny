@@ -107,14 +107,35 @@ cost of rebuilding the `FolderTree` for tens of thousands of folders.
 
 ## M6: full-screen viewer
 
-- [ ] Open with double-click and with the Space bar, as expected on macOS.
-- [ ] Navigate left/right and up/down to move through images.
-- [ ] Ultra-fast scrolling through images (smooth on key repeat; prefetch neighbours).
-- [ ] Mini thumbnail strip along the bottom.
-- [ ] Background chosen in Preferences: white, cream, black, "frame", custom colour.
-      Default: solid black.
-- [ ] Controls only as an overlay on hover; otherwise no controls at all.
-- [ ] Top bar controls include Fit to Screen, 100%, and similar zoom steps, to judge images.
+Built 2026-11-28 (`Viewer.swift`), not committed.
+
+- [x] Open with double-click and with the Space bar, as expected on macOS. Esc, Space or ⌘W close it;
+      on close the grid selects the image the viewer ended on and scrolls to it.
+- [x] Navigate left/right and up/down to move through images (also Home, End, Page Up/Down, and a click
+      at either edge).
+- [x] Ultra-fast stepping: the image is the grid's thumbnail at once, the sharp original after a 60 ms
+      rest, with three neighbours ahead and two behind decoded quietly. The viewer has its own
+      `PreviewModel` (its box is the screen), and the inspector's text is not laid out while it is open.
+- [x] Mini thumbnail strip along the bottom (fifteen cells around the current image, so it costs the
+      same at 100 or 100 000 images).
+- [x] Background chosen in Preferences > Viewer: black (default), white, cream, frame, custom colour.
+- [x] Controls only as an overlay while the mouse moves; otherwise no controls at all (cursor hides too).
+- [x] Top bar zoom keys: Fit, 50%, 100%, 200%, 400% (keys 0 / f fit, 1, 2, z toggles, + and −). At a
+      zoom step the original is decoded at full size and panned in a scroll view; 200% and up show
+      pixels unsmoothed.
+
+Measured with `--bench` (generated 40-image ghost folder, 2560 x 1440 pt at 2x, release build):
+
+| What | Main-thread CPU | Stalls over 8.3 ms |
+|---|---|---|
+| Open the viewer | 88 ms (worst 70 ms, the window and first layout) | 1 |
+| Arrow held, 60 steps at 30 per second | 168 ms in all (worst 4 ms) | 0 |
+| Zoom to 100% / back to fit | 11 / 10 ms | 0 |
+| Close (inspector and grid catch up) | 49 ms (worst 30 ms) | 1 |
+
+Not verified, needs the owner's eyes: the feel on a real library (only a generated folder was used),
+the transitions of the bar and strip, a viewer opened from a window on the second display, panning at
+100% with a trackpad, and whether up/down should move by a grid row instead of one image.
 
 ## M7: full-metadata inspector
 

@@ -166,6 +166,21 @@ final class PerfBench {
             await phase("preview.big", settle: 1.5) { await select(count: 10, every: 0.6) }
             if let path = model.currentPath { await phase("scope.library.2") { model.selectSidebar(.library(path)) } }
         }
+        // The full-screen viewer: open, hold an arrow key, judge at 100%, close.
+        await phase("viewer.open", settle: 1.0) { model.openViewer() }
+        Perf.snapshot("08-viewer")
+        await phase("viewer.keyrepeat", settle: 1.0) {
+            for _ in 0..<60 { model.stepViewer(1); ViewerController.shared.state.imageChanged(); await pause(0.033) }
+        }
+        Perf.snapshot("08-viewer-after-repeat")
+        await phase("viewer.zoom.100", settle: 1.0) { ViewerController.shared.state.zoom = .actual(1) }
+        Perf.snapshot("08-viewer-100")
+        await phase("viewer.zoom.fit", settle: 0.6) { ViewerController.shared.state.zoom = .fit }
+        ViewerController.shared.state.poke()
+        await pause(0.4)
+        Perf.snapshot("08-viewer-chrome")
+        await phase("viewer.close", settle: 1.0) { model.closeViewer() }
+        Perf.snapshot("08-viewer-closed")
         Perf.log("bench.rss.mb", Perf.residentMB())
         Perf.log("bench.done")
         await pause(0.3)

@@ -79,7 +79,7 @@ enum Perf {
     /// library must never be written anywhere.
     @MainActor static func snapshot(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["BB_SNAPSHOT_DIR"], !dir.isEmpty,
-              let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
+              let window = NSApp.windows.first(where: { $0 is ViewerWindow && $0.isVisible }) ?? NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
               let root = window.contentView?.superview ?? window.contentView, let layer = root.layer else { return }
         let size = root.bounds.size
         guard size.width > 0, size.height > 0,

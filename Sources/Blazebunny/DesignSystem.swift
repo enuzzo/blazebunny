@@ -73,6 +73,12 @@ enum DS {
         static let monthHeader: CGFloat = 40
         /// The source badge in a thumbnail's corner, and the glyph inside it.
         static let cellBadge: CGFloat = 18
+        /// Full-screen viewer: the thumbnail strip's cells, the ivory mat of the "frame" background,
+        /// the margin around a fitted image, and the width of the hit area of the side arrows.
+        static let viewerStripCell: CGFloat = 56
+        static let viewerMat: CGFloat = 28
+        static let viewerMargin: CGFloat = 24
+        static let viewerSideArrow: CGFloat = 88
         static let cellBadgeGlyph: CGFloat = 10
         /// The selection ring around a thumbnail, and how far the image steps back inside it.
         static let selectionRing: CGFloat = 2
@@ -228,6 +234,12 @@ extension DS {
         /// Text and icons on ivory: primary and secondary.
         static let ink = Color(red: 0.090, green: 0.086, blue: 0.102)
         static let ink2 = Color(red: 0.369, green: 0.353, blue: 0.322)
+        /// Full-screen viewer backgrounds (Preferences > Viewer). Cream is a warm paper white; the
+        /// frame is the shell's graphite with the image on an ivory mat.
+        static let viewerBlack = Color.black
+        static let viewerWhite = Color.white
+        static let viewerCream = Color(red: 0.961, green: 0.937, blue: 0.886)
+        static let viewerFrame = Color(red: 0.118, green: 0.122, blue: 0.133)
         /// Activity dots: off, a file not read yet, lit, a bunny's cheek.
         static let dotOff = Color(red: 0.165, green: 0.169, blue: 0.188)
         static let dotFile = Color(red: 0.239, green: 0.247, blue: 0.275)

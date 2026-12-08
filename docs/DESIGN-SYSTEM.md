@@ -156,6 +156,39 @@ changed (the gauge of a folder, the bars of a view with two sources) is drawn at
 (`chartsDrawIn` in the environment, off 1.5 s after the summary appears): drawing it in on every
 folder or filter cost 15 to 45 ms of the main thread per change (measured, `docs/MILESTONES.md`).
 
+## Flight log (2026-12-08)
+
+The one place the pilot bunny appears inside the app, and it is found, not shown: the back of the
+inspector card. Rule: **it only says what the numbers say** (a scan's own count and time, facts read
+from the index), and it never sits over the grid, opens by itself or asks for anything.
+
+- **Where.** The status bar's rest state ("Up to date" with the done panel) is a plain button: a
+  click, or ⌥⌘L, turns the inspector card over (`InspectorCard`, `FlipCard`). Done, the same click
+  or key, or selecting an image turns it back. No menu item and no toolbar button: it is an easter
+  egg. The tooltip on the status bar names it.
+- **The status bar's line.** When a scan that read something ends, "Up to date" is replaced for
+  8 seconds by what it did: "3,012 images in 1.8 s", in the primary colour (the rest of the bar is
+  secondary), with a small flame glyph and "new record" when it beat the library's fastest scan. A
+  scan that found nothing new says nothing ("Up to date" already does). No accent: the accent stays
+  with the selection ring and the primary key.
+- **The portrait.** A 5:4 crop of the icon's large master (`Resources/Pilot/PilotLog.jpg`, 720 px
+  wide, 95 KB; `DS.Size.portraitAspect`), the full width of the card, in a `framed()` surface: the
+  picture clipped to the control radius (8) with a dark line around it and a faint light under its
+  lower lip, like a sunk well with nothing drawn over the picture. It is the only raster picture in
+  the chrome, so it gets the card's whole width once instead of several small appearances.
+- **Text.** `caption` "FLIGHT LOG", the library's name as the card's `title`, one `label` line from
+  the pilot in the secondary colour, then `InfoTable`s like the inspector's (Flights, Cargo, This
+  session). No new text role. Labels fit the 92 pt label column on one line ("Wordiest", not
+  "Longest prompt").
+- **Chart.** One `ThinBar`: the last scan's speed against the library's record, only when they
+  differ (a full bar says nothing; then the row reads "That one.").
+- **Motion.** The card turns over in 0.42 s (`DS.Motion.flip`): it narrows to its edge and widens
+  again with the other face, one affine transform, no perspective and no blur. The portrait settles
+  into its frame once (scale 1.06 to 1, `DS.Motion.gauge`). Reduce Motion: both just change.
+- **Voice.** Short, a little cocky, never a claim the numbers do not make: "1,673 images a second.
+  Try to keep up.", "400 a second. Didn't even lower the goggles.", "Short hop. Give me a real
+  folder.", "Nothing new since the last flight. I checked." (`FlightLogText.quip`, tested).
+
 ## Spacing, size and shape
 
 - 4 pt base grid, 8 pt for layout (`DS.Space`: 4, 8, 12, 16, 24; `iconGap` 6 between a small icon and its

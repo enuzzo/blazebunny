@@ -188,6 +188,28 @@ final class PerfBench {
         Perf.snapshot("08-viewer-chrome")
         await phase("viewer.close", settle: 1.0) { model.closeViewer() }
         Perf.snapshot("08-viewer-closed")
+        // The flight log: the inspector card turns over (pictured half way), then back.
+        model.selection = []
+        await pause(0.6)
+        // `BB_FLIGHT_DEMO=1`: the pictures also show a record beaten earlier (the status bar's line
+        // for a new record, the log's bar against the top speed). The laps go into the ghost's own
+        // index, which is deleted with it.
+        if ProcessInfo.processInfo.environment["BB_FLIGHT_DEMO"] == "1", let lib = model.library, let last = model.flight.last {
+            let faster = ScanLap(read: last.read, thumbnails: last.thumbnails, checked: last.checked, seconds: last.seconds * 0.62,
+                                 at: Date().addingTimeInterval(-5 * 86_400))
+            _ = try? lib.index.logLap(faster)
+            _ = try? lib.index.logLap(last)
+            model.showLapNote(FlightLogText.note(last, record: true))
+            await pause(0.5)
+            Perf.snapshot("09-flightlog-record-note")
+        }
+        await phase("flightlog.open", settle: 1.2) {
+            model.flightLogShown = true
+            for k in 0..<4 { await pause(0.1); Perf.snapshot("09-flightlog-turning-\(k)") }
+        }
+        Perf.snapshot("09-flightlog")
+        await phase("flightlog.close", settle: 1.0) { model.flightLogShown = false }
+        Perf.snapshot("09-flightlog-closed")
         Perf.log("bench.rss.mb", Perf.residentMB())
         Perf.log("bench.done")
         await pause(0.3)
@@ -213,6 +235,9 @@ final class PerfBench {
             let start = Perf.now()
             var last = start
             var pictured = false
+            // Told as a scroll by hand, so the flight log's distance is counted (and measured) too.
+            NotificationCenter.default.post(name: NSScrollView.willStartLiveScrollNotification, object: scrollView)
+            defer { NotificationCenter.default.post(name: NSScrollView.didEndLiveScrollNotification, object: scrollView) }
             while Perf.ms(since: start) < seconds * 1000 {
                 // Half way: cells that have just come in (their colours, when thumbnails are slowed down).
                 if !pictured, Perf.ms(since: start) > seconds * 500 { pictured = true; Perf.snapshot("05-\(name)-midway") }

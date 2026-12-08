@@ -116,6 +116,9 @@ enum DS {
         static let histogram: CGFloat = 72
         /// Shortest placeholder block ("No values in this view").
         static let placeholder: CGFloat = 64
+        /// The pilot's portrait in the flight log: width to height (the crop of the icon's master
+        /// that holds the flames, the goggles and the grin).
+        static let portraitAspect: CGFloat = 5 / 4
     }
 
     /// The shadcn scale: "medium" (8) is every control, 12 is a card or a well, 14 the window.
@@ -295,6 +298,8 @@ extension DS {
         static let roll = Animation.easeOut(duration: 0.45)
         /// The gauge's arc and ticks arriving at their value, once, when the gauge appears.
         static let gauge = Animation.easeOut(duration: 0.45)
+        /// The inspector card turning over to the flight log and back.
+        static let flip = Animation.easeInOut(duration: 0.42)
         /// The grid's reflow: how long thumbnails glide to their new place (ease-out), how long the
         /// width must rest before the reflow starts (a side panel has finished sliding), and the
         /// shortest time between two reflows while the size slider is dragged.
@@ -370,7 +375,22 @@ struct IvoryKey: ViewModifier {
     }
 }
 
+/// A picture set into a card (the pilot's portrait): clipped to the control radius, a dark line
+/// around it and a faint light on its lower lip, like the sunk well, with nothing over the picture.
+struct Framed: ViewModifier {
+    var radius: CGFloat = DS.Radius.medium
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(.black.opacity(0.55), lineWidth: 1))
+            .background(shape.fill(.white.opacity(0.06)).offset(y: 1))
+    }
+}
+
 extension View {
+    func framed(radius: CGFloat = DS.Radius.medium) -> some View { modifier(Framed(radius: radius)) }
     func raised(radius: CGFloat = DS.Radius.large) -> some View { modifier(Raised(radius: radius)) }
     func raisedKey(radius: CGFloat = DS.Radius.medium) -> some View {
         modifier(Raised(radius: radius, top: DS.Palette.keyTop, bottom: DS.Palette.keyBottom, shadow: 3))

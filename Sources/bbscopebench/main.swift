@@ -150,6 +150,8 @@ report("first 400 rows, by name", try best { _ = try idx.items(sort: .name, limi
 report("items by name, whole library", try best { _ = try idx.items(sort: .name) })
 report("summary, whole library", try best { _ = try idx.summary() })
 report("summary, search (word in most items)", try best { _ = try idx.summary(filter: q, search: "lantern") })
+// Read off the main thread, only when the flight log is opened (no budget of the grid applies).
+report("flight log facts (span, busiest day, biggest image, longest prompt)", try best { _ = try idx.flightFacts() })
 report("counts", try best { _ = try idx.counts() })
 print("-- parts --")
 report("  parts: items (source filter, subtree)", try best { _ = try idx.items(filter: mj, search: nil, sort: .newestFirst, folder: top) })

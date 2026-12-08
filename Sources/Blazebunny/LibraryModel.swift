@@ -60,6 +60,14 @@ final class LibraryModel {
     private(set) var expandedFolders: Set<String> = []
     /// True while only the first screen of a new result is shown and the rest is still loading.
     private(set) var isPartialPage = false
+    /// True while the inspector card shows its back, the flight log. Its numbers are read when it opens.
+    var flightLogShown = false { didSet { if flightLogShown, !oldValue { loadFlightLog() } } }
+    private(set) var flight = FlightLogState()
+    /// What the scan that just ended did, in the status bar for a few seconds.
+    private(set) var lapNote: LapNote?
+    /// Points the grid was scrolled by hand since the app was opened (`GridView` adds to it; only
+    /// the flight log reads it, on its own clock, so it is not observed).
+    @ObservationIgnored var scrolledPoints: Double = 0
 
     @ObservationIgnored let thumbnails = ThumbnailLoader()
     @ObservationIgnored private var scanner: FolderScanner?
@@ -69,6 +77,8 @@ final class LibraryModel {
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
     @ObservationIgnored private var summaryTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
+    @ObservationIgnored private var flightTask: Task<Void, Never>?
+    @ObservationIgnored private var lapNoteTask: Task<Void, Never>?
     @ObservationIgnored private var lastDetailUpdate = Date.distantPast
     @ObservationIgnored private var pendingRefresh = true
     @ObservationIgnored private var lastProgressReload = Date.distantPast
@@ -221,6 +231,7 @@ final class LibraryModel {
         sidebarSelection = nil
         folderTree = FolderTree()
         expandedFolders = []
+        resetFlightLog()
     }
 
     /// Gives a library a display name; an empty name goes back to the folder name.
@@ -271,6 +282,7 @@ final class LibraryModel {
         progress = nil
         scanFailure = nil
         errorMessage = nil
+        resetFlightLog()
         viewSerial += 1
         query = SearchQuery()
         folderTree = FolderTree()
@@ -478,6 +490,13 @@ final class LibraryModel {
                         self.didProgress(p)
                     }
                 }
+                if finished, let done = throttle.done {
+                    // The flight log: what this scan did, kept with the library's index (here, off
+                    // the main thread), and whether it beat the library's record.
+                    let lap = ScanLap(done)
+                    let record = (try? lib.index.logLap(lap)) ?? false
+                    await self?.scanLanded(lap, record: record, scanner)
+                }
                 if !finished { await self?.scanStopped(scanner) }
             } catch {
                 // The label and the kind of error only: the log never holds names or paths.
@@ -530,6 +549,65 @@ final class LibraryModel {
             lastReloadSignature = signature
             scheduleReload(refresh: true)
         }
+    }
+
+    // MARK: - Flight log
+
+    /// How long the status bar says what a scan did before it goes back to "Up to date".
+    static let lapNoteSeconds: Double = 8
+
+    /// A scan ran to its end. One that read something says so in the status bar for a moment.
+    private func scanLanded(_ lap: ScanLap, record: Bool, _ scanner: FolderScanner) {
+        guard self.scanner === scanner else { return }
+        if lap.didWork {
+            flight.last = lap
+            flight.check = nil
+        } else {
+            flight.check = lap
+        }
+        showLapNote(FlightLogText.note(lap, record: record))
+        // The log is open: the record and the library's facts may have changed.
+        if flightLogShown { loadFlightLog() }
+    }
+
+    /// Not private: the bench shows a record's line for its pictures.
+    func showLapNote(_ note: LapNote?) {
+        lapNoteTask?.cancel()
+        if lapNote != note { lapNote = note }
+        guard note != nil else { return }
+        lapNoteTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.lapNoteSeconds))
+            guard !Task.isCancelled, let self, self.lapNote == note else { return }
+            self.lapNote = nil
+        }
+    }
+
+    /// Reads the laps kept with the index and the library's facts, off the main thread. Only
+    /// called when the log is opened, and again when a scan ends while it is open.
+    private func loadFlightLog() {
+        guard let lib = library else { return }
+        flightTask?.cancel()
+        flightTask = Task.detached(priority: .userInitiated) { [weak self] in
+            let laps = lib.index.flightLaps()
+            let facts = try? lib.index.flightFacts()
+            if Task.isCancelled { return }
+            await MainActor.run {
+                guard let self, self.library === lib else { return }
+                var flight = self.flight
+                flight.last = laps.last
+                flight.best = laps.best
+                if let facts { flight.facts = facts }
+                if flight != self.flight { self.flight = flight }
+            }
+        }
+    }
+
+    /// Another library, or none: the log closes and forgets what it showed.
+    private func resetFlightLog() {
+        flightTask?.cancel()
+        if flightLogShown { flightLogShown = false }
+        if flight != FlightLogState() { flight = FlightLogState() }
+        showLapNote(nil)
     }
 
     // MARK: - Grid data
@@ -653,6 +731,8 @@ final class LibraryModel {
     /// it stays on the main thread and the inspector never shows a stale image.
     private func selectionChanged(previous: Int64?) {
         detailTask?.cancel()
+        // An image was chosen: the card turns back to it.
+        if flightLogShown, !selection.isEmpty { flightLogShown = false }
         guard let id = selection.last, library != nil else {
             if detail != nil { detail = nil }
             preview.clear()
@@ -777,9 +857,14 @@ private final class ProgressThrottle: @unchecked Sendable {
     private let lock = NSLock()
     private var last = Date.distantPast
     private var phase: ScanProgress.Phase?
+    private var finalReport: ScanProgress?
+
+    /// The scan's last report, once it has ended.
+    var done: ScanProgress? { lock.withLock { finalReport } }
 
     func shouldReport(_ p: ScanProgress) -> Bool {
         lock.withLock {
+            if p.phase == .done { finalReport = p }
             let now = Date()
             if p.phase == phase, p.phase != .done, now.timeIntervalSince(last) < 0.1 { return false }
             phase = p.phase

@@ -6,6 +6,10 @@ public struct ScanProgress: Sendable, Equatable {
     public var total = 0
     public var metadataDone = 0
     public var thumbnailsDone = 0
+    /// What this scan itself did (the two above count everything the index holds): files whose
+    /// metadata it read and thumbnails it made. Both stay 0 on a scan that found nothing new.
+    public var metadataRead = 0
+    public var thumbnailsMade = 0
     public var bytesRead: Int64 = 0
     public var elapsed: TimeInterval = 0
     public init(phase: Phase) { self.phase = phase }
@@ -134,6 +138,7 @@ public final class FolderScanner: @unchecked Sendable {
                 guard isRootReachable() else { return false }
                 try index.saveMetadata(results)
                 p.metadataDone += results.count
+                p.metadataRead += results.count
                 report()
             }
             if isCancelled { return false }
@@ -149,6 +154,7 @@ public final class FolderScanner: @unchecked Sendable {
                     didWork = true
                     if pendingMeta.isEmpty { p.phase = .thumbnails }
                     p.thumbnailsDone += made
+                    p.thumbnailsMade += made
                     report()
                 } while !isCancelled && Date().timeIntervalSince(sliceStart) < budget
             }

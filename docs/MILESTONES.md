@@ -837,6 +837,69 @@ Left for the owner (taste):
 - [ ] The gauge appears and leaves with the scope, so the blocks under it move by about 110 pt.
 - [ ] In the viewer the strip covers the bottom of a tall image while the mouse moves.
 
+## Review round 3, pass 3: the flight log (Fable, 2026-12-08)
+
+The owner asked for one graphic touch of Blazebunny, informative and not overdone, "a kind of
+easter egg". It is the pilot's flight log. Design rules: `docs/DESIGN-SYSTEM.md` ("Flight log").
+
+- [x] **The status bar says what a scan did** when it ends having read something: "3,012 images in
+      1.8 s" for 8 seconds in place of "Up to date", with "new record" when it was the library's
+      fastest scan. The count is what that scan read itself (`ScanProgress.metadataRead`, new;
+      `metadataDone` counts everything the index holds), the time is the whole scan.
+- [x] **Clicking "Up to date" (or ⌥⌘L) turns the inspector card over** to the flight log: the
+      pilot's portrait, the last flight and the top speed (images a second; only scans of 200
+      images or more count), then facts about the whole library read from the index when the log
+      opens (first to last image, the busiest day, the biggest image, the wordiest prompt), then
+      how far the grid was scrolled by hand in this session, as a length on this display (points
+      times the display's own millimetres per point). Done, the same click, or selecting an image
+      turns it back. It never opens by itself and has no menu item.
+- [x] Laps are kept in the index's `library` table (`flight_last`, `flight_best`), so they are in
+      the app's own data, never in the scanned folder, and a ghost's go away with it.
+- [x] Nothing on the main thread grows with the library: the facts are four reads off the main
+      thread on the list connection, each taking it on its own (a grid reload asked meanwhile waits
+      for one at most); the scroll distance is one addition per scroll event, counted only between
+      AppKit's live-scroll notifications (a gesture with its momentum, or the scroller), so jumps
+      the app makes (back to the top, the anchor of a reflow) are not counted. A wheel that sends
+      no gesture is not counted either: the distance is "at least".
+- [x] The portrait is bundled by `scripts/build-app.sh` (`Resources/Pilot/PilotLog.jpg`, 95 KB,
+      cropped from `Resources/Icon/AppIcon-large.png`) and decoded once, off the main thread.
+- [x] Tests: `FlightLogTests` (Core: facts, laps and records, what a scan read itself),
+      `FlightLogTextTests` and "Flight log in the model" (app: every line of text, the lap in the
+      status bar, the log closing when an image is selected or the library goes away).
+- [x] The bench ends with `flightlog.open` and `flightlog.close` (pictures `09-flightlog*`, the
+      turn at four moments); its scroll phases are told as live scrolls, so the distance is counted
+      while they are measured. `BB_FLIGHT_DEMO=1` adds an earlier, faster lap to the ghost's index
+      so the pictures show the record's bar and the "new record" line.
+
+Speed. `bbscopebench` (100 000 generated items): flight log facts 166 ms in all (four reads of
+about 40 ms; off the main thread, only when the log is opened); every budget still "ok" (grid
+reload 24.9 ms, summary 39.2 ms, counts 12.4 ms).
+
+`--bench` on the generated folder of 3 012 PNGs (`--ghost`, release builds, two runs each,
+alternated; "before" is e28faef). **The window was not visible in any of these runs** (launched
+from a shell that is not in front, macOS did not let the app come forward), so the stall counts
+mean nothing and only the main thread's CPU time is given, as a check that nothing got heavier:
+
+| Phase | Before | After |
+|---|---|---|
+| scroll.slow | 611 / 684 ms | 629 / 693 ms |
+| scroll.fast | 882 / 1001 ms | 980 / 1013 ms |
+| scroll.back | 739 / 742 ms | 739 / 748 ms |
+| scroll.small.back | 704 / 739 ms | 682 / 712 ms |
+| flightlog.open (the turn, the log, the facts arriving) | | 124 / 125 ms |
+| flightlog.close | | 138 / 207 ms |
+
+To do: one `--bench` with the window visible and in front, before and after (scroll and the two
+flight log phases).
+
+Left for the owner (taste):
+
+- [ ] The name and the words: "Flight log", "Flights", "Cargo", "Wordiest", the pilot's lines.
+- [ ] No menu item on purpose. If it should be easier to find: one line in the Library menu.
+- [ ] The record is images a second over the whole scan, so a library on a slow disk has a slow
+      record; it is per library, never compared between libraries.
+- [ ] Rows that could jump to their image (the biggest image, the wordiest prompt) do not yet.
+
 ## Themes (owner, 2026-11-17)
 
 - [ ] Preferences > Appearance: **Accent theme** with System (default), Neon (Griddo's lime and magenta),

@@ -99,10 +99,8 @@ struct ContentView: View {
         } detail: {
             DetailColumn(model: model)
                 .inspector(isPresented: $showInspector) {
-                    // The inspector is a raised card on the shell.
-                    InspectorView(model: model)
-                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.large, style: .continuous))
-                        .raised()
+                    // The inspector is a raised card on the shell; its back is the flight log.
+                    InspectorCard(model: model)
                         .padding(.vertical, DS.Space.s)
                         .padding(.trailing, DS.Space.m)
                         .background { WindowBackdrop() }
@@ -115,6 +113,9 @@ struct ContentView: View {
         .searchable(text: $model.query.text, placement: .toolbar, prompt: "Search prompts and names")
         .searchFocused($searchFocused)
         .onChange(of: model.searchFocusRequest) { _, _ in searchFocused = true }
+        // The flight log is the back of the inspector card: asking for it shows the card.
+        .onChange(of: model.flightLogShown) { _, shown in if shown { showInspector = true } }
+        .onChange(of: showInspector) { _, shown in if !shown, model.flightLogShown { model.flightLogShown = false } }
         .onReceive(NotificationCenter.default.publisher(for: .benchToggleInspector)) { note in
             // The bench can also say which state it wants, so a toggle lost to a busy window
             // server does not leave every later phase measured with the wrong panels.
@@ -134,12 +135,39 @@ struct ContentView: View {
             Button("") { if model.library != nil { showSave = true } }
                 .keyboardShortcut("s")
                 .hidden()
+            // The flight log has no menu item: it is found in the status bar. This is its key.
+            Button("") { if model.library != nil { model.flightLogShown.toggle() } }
+                .keyboardShortcut("l", modifiers: [.command, .option])
+                .hidden()
         }
         .alert("Blazebunny", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: {
             Text(model.errorMessage ?? "")
         }
+    }
+}
+
+/// The inspector as a card with two faces: the inspector, and the flight log on its back. It reads
+/// only which face is up, and turns over when that changes (Reduce Motion: it just changes).
+struct InspectorCard: View {
+    let model: LibraryModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        FlipCard(flipped: model.flightLogShown && model.library != nil) {
+            face { InspectorView(model: model) }
+        } back: {
+            face { FlightLogView(model: model) }
+        }
+        .animation(reduceMotion ? nil : DS.Motion.flip, value: model.flightLogShown)
+    }
+
+    private func face(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.large, style: .continuous))
+            .raised()
     }
 }
 
@@ -379,6 +407,30 @@ enum BuildInfo {
     static var long: String { "Blazebunny \(version), build \(build), commit \(commit)" + (builtAt.isEmpty ? "" : ", built \(builtAt)") }
 }
 
+/// The status bar at rest: the done panel and "Up to date", or for a few seconds what the scan
+/// that just ended did ("3,012 images in 1.8 s"). A click turns the inspector over to the flight log.
+struct LandedKey: View {
+    let model: LibraryModel
+
+    var body: some View {
+        Button { model.flightLogShown.toggle() } label: {
+            HStack(spacing: DS.Space.m) {
+                ActivityDots(mode: .done)
+                if let note = model.lapNote {
+                    if note.record { Image(systemName: "flame.fill").dsIcon(DS.Size.iconSmall) }
+                    RichText(note.text, .label).foregroundStyle(.primary)
+                } else {
+                    Text("Up to date").dsText(.label)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(model.flightLogShown ? "Close the flight log (⌥⌘L)" : "Flight log (⌥⌘L)")
+        .accessibilityLabel(model.lapNote.map { "\($0.text). Flight log" } ?? "Up to date. Flight log")
+    }
+}
+
 struct StatusBar: View {
     let model: LibraryModel
 
@@ -403,8 +455,7 @@ struct StatusBar: View {
                         .foregroundStyle(DS.Tint.warning)
                         .help(failure)
                 } else if model.scanFinished, model.isOnline {
-                    ActivityDots(mode: .done)
-                    Text("Up to date").dsText(.label)
+                    LandedKey(model: model)
                 }
             }
         }

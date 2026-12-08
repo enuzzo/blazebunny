@@ -18,6 +18,8 @@ PL="$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :BlazebunnyCommit string $HASH" "$PL"
 /usr/libexec/PlistBuddy -c "Add :BlazebunnyBuiltAt string $(date '+%Y-%m-%d %H:%M')" "$PL"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+# The pilot's portrait for the flight log (a 720 px crop of the icon's large master, ours).
+cp Resources/Pilot/PilotLog.jpg "$APP/Contents/Resources/"
 # Bundled fonts (SIL OFL) with their licences, and the NOTICE listing them.
 mkdir -p "$APP/Contents/Resources/Fonts"
 cp Resources/Fonts/* "$APP/Contents/Resources/Fonts/"

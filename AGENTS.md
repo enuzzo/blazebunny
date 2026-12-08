@@ -21,6 +21,9 @@ Current plan: `docs/superpowers/plans/2026-11-16-blazebunny-m1.md`.
 - `Tests/BlazebunnyTests` — the app's own logic that is not UI (grid snapshots, thumbnail loader,
   the model's ghost lifecycle).
 - `scripts/build-app.sh` — assembles and ad-hoc signs `build/Blazebunny.app`.
+- `Resources/Pilot/PilotLog.jpg` — the pilot's portrait for the flight log (the back of the
+  inspector card, opened from the status bar's "Up to date"; `docs/DESIGN-SYSTEM.md`, "Flight log").
+  Our own art, cropped from the icon's master; keep it small.
 - `scripts/make-icon.swift` — builds `Resources/AppIcon.icns` from the two masters in `Resources/Icon/`
   (large from 128 pt up, small for 16 and 32 pt). The masters were generated with Codex; the proposals
   and the reasons for the choice are in `docs/design/icon-proposals/2026-12-08/README.md`.
@@ -107,6 +110,7 @@ time and stalls for each, and quits. `BB_SNAPSHOT_DIR=<dir>` saves pictures of t
 moments (`Perf.swift`, `PerfBench.swift`). Signpost intervals (`grid.apply`, `grid.reflow`) show in
 Instruments under Points of Interest. `BB_THUMB_DELAY_MS=<n>` makes every thumbnail arrive late (to see the
 placeholder colours and the fade in the pictures); `BB_WHOLE_THUMBNAILS=1` turns the half-size decode off.
+`BB_FLIGHT_DEMO=1` (with `--bench`) gives the ghost an earlier, faster scan, so the flight log's pictures show a record.
 
 A bench run must never touch the real app's settings or libraries: use `--ghost`, or run a copy of the
 app with another bundle identifier and `CFFIXED_USER_HOME=<a temp folder>` (without `--ghost`, `--open`

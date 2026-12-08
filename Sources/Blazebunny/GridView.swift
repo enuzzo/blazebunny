@@ -49,6 +49,11 @@ struct GridView: NSViewRepresentable {
                                                name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.revealSelection),
                                                name: .gridRevealSelection, object: nil)
+        // A scroll by hand (a gesture or the scroller), for the flight log's distance.
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.liveScrollBegan),
+                                               name: NSScrollView.willStartLiveScrollNotification, object: scroll)
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.liveScrollEnded),
+                                               name: NSScrollView.didEndLiveScrollNotification, object: scroll)
         context.coordinator.collectionView = cv
         context.coordinator.fill = fill
         GridStats.collectionView = cv
@@ -109,6 +114,8 @@ struct GridView: NSViewRepresentable {
         private var lastScrollY: CGFloat = 0
         private var lastScrollAt: UInt64 = 0
         private var fastScrollUntil: UInt64 = 0
+        /// True while the user is scrolling (a gesture with its momentum, or the scroller dragged).
+        private var liveScroll = false
 
         init(model: LibraryModel) { self.model = model }
 
@@ -279,9 +286,19 @@ struct GridView: NSViewRepresentable {
             if lastScrollAt != 0, seconds > 0, seconds < DS.Motion.fastScrollHold, abs(y - lastScrollY) / seconds > DS.Motion.fastScroll {
                 fastScrollUntil = now + UInt64(DS.Motion.fastScrollHold * 1e9)
             }
+            // The flight log's distance: only what the user scrolled, never a jump the app made
+            // (back to the top for a new view, the anchor kept through a reflow).
+            if liveScroll { model.scrolledPoints += Double(abs(y - lastScrollY)) }
             lastScrollY = y
             lastScrollAt = now
         }
+
+        @objc func liveScrollBegan() {
+            liveScroll = true
+            lastScrollY = collectionView?.enclosingScrollView?.contentView.bounds.origin.y ?? lastScrollY
+        }
+
+        @objc func liveScrollEnded() { liveScroll = false }
 
         @objc func boundsChanged() {
             noteScroll()

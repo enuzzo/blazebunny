@@ -378,7 +378,9 @@ struct DatePopoverContent: View {
     }
 
     func pick(_ i: Int, extend: Bool) {
-        let a = extend ? (anchor ?? i) : i
+        // The months are read again after every change and may be fewer than when the anchor was set.
+        guard months.indices.contains(i) else { return }
+        let a = extend ? min(anchor ?? i, months.count - 1) : i
         if !extend { anchor = i }
         let lo = min(a, i), hi = max(a, i)
         guard let from = monthStart(months[lo].month), let toStart = monthStart(months[hi].month) else { return }

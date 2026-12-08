@@ -704,6 +704,75 @@ Still open:
       spread over the inspector, no single cause.
 - [ ] Memory after the bench is about 80 MB higher.
 
+## Review round 3 (Fable, code review and bug hunt, 2026-12-08)
+
+Fixed, with tests (`ReviewPassTests`, `ReviewPassModelTests`, one more in `GridSnapshotTests`):
+
+- [x] **A library whose folder was away opened empty.** The library id comes from the volume, and a
+      folder that cannot be reached has no volume to ask: the id came out different, so the app made a
+      new, empty library instead of showing the index ("Folder not connected", nothing to browse), and
+      when the disk was plugged in it scanned everything again into that second library. A folder that
+      is away is now matched to the library that remembers its path (`LibraryLocation.directory`); a
+      library opened in a stand-in place is opened again in its own when the folder is back.
+- [x] **The viewer could show an image of the library opened before.** Its cache of decoded originals
+      goes by item id, ids start from 1 in every index, and only the inspector's cache was emptied on a
+      library change (also true after closing a ghost).
+- [x] **A scan that stopped left its status behind.** A disk pulled or a folder moved during a scan left
+      "Reading metadata…" and the running dots in the status bar for good; a folder that was gone before
+      the scan started was reported "Up to date" and "No Images". `FolderScanner.run` now says whether
+      it ran to its end, the model goes back to rest and looks at the folder again. The app also looks
+      again when it comes to the front, so a folder that is back without a disk being mounted is scanned.
+- [x] **A folder that is no longer in the index showed the whole library** (a selected folder or a saved
+      search scoped to a folder that was removed or renamed on disk). It now shows nothing
+      (`LibraryIndex.folderScope`).
+- [x] A write that failed half way (a full disk) left the ids of rolled-back folder rows in memory: the
+      next scan in the same session attached files to no folder, or to another one.
+- [x] A cancelled scan kept listing the folder to its end (minutes on a large or slow disk, while the
+      next library's scan wanted the same disk); the listing now stops at the next report.
+- [x] Copy Prompt read one row per selected image on the main thread (everything can be selected); it
+      now reads off the main thread.
+- [x] Small ones: Shift-click in the Date popover could index past the months after they were read
+      again; a library that failed to open kept the saved searches and thumbnails of the one before; a
+      scan failure of the library before stayed in the status bar of an offline one; a grid path from
+      another list could land on an item of another month (`GridSnapshot.position(of:)`).
+
+Speed, before / after (same Mac, release builds; no query or scan path changed, checked because the
+scanner and the index were touched). `bbscopebench`, 100 000 generated items:
+
+| What | Before | After |
+|---|---|---|
+| Whole library: first 400 rows / complete | 0.08 / 104.5 ms | 0.08 / 95.8 ms |
+| Folder of 8 000: first 400 rows / complete | 0.30 / 34.7 ms | 0.26 / 32.6 ms |
+| Grid reload: whole library / source filter | 24.6 / 20.6 ms | 26.1 / 20.3 ms |
+| Grid reload, search: common word / one letter / selective | 49.8 / 80.4 / 14.2 ms | 50.7 / 79.6 / 13.4 ms |
+| Items by name, whole library | 217.3 ms | 211.7 ms |
+| Summary / counts | 40.6 / 12.6 ms | 39.1 / 14.4 ms |
+| Month histogram, whole library (first call) | 14.9 ms | 12.7 ms |
+
+`bbbench` on a generated folder of 3 000 PNGs (640 px, 33 MB), 12 files at once: listing 0.1 s before
+and after; metadata and thumbnails 1.9 to 2.2 s before (2 runs), 1.8 to 2.8 s after (5 runs, one slow).
+Both are within the noise of the machine: nothing is faster or slower.
+
+Found and left (not broken enough, or a decision for the owner):
+
+- [ ] **Online-only (dataless) files.** The scanner opens every file, so scanning a folder kept in
+      iCloud Drive or Dropbox downloads all of it. To decide: skip them (and say so), or keep reading.
+- [ ] Libraries left by the first bug above may still be in `Application Support/Blazebunny/Libraries`
+      (a second copy of an index and its thumbnails). Nothing deletes them; the same job as "delete the
+      index of a forgotten library" above.
+- [ ] A file that failed once (metadata or thumbnail) is not tried again until its size or date changes.
+- [ ] A PNG with a chunk of 16 MB or more before its image data is recorded as failed (no size, no
+      date); a PNG with many large chunks before the image data is read through to them.
+- [ ] `Library.init` opens the index (and runs a migration, if one is due) on the main thread when a
+      library is selected.
+- [ ] While the viewer is open, a scan that removes the image on screen leaves it there with no title.
+- [ ] Deleting the selected saved search selects the library but keeps the search's filters.
+- [ ] The app's tests can fail when the Mac is short of memory: three `ThumbnailLoaderTests` expect a
+      thumbnail to still be in the loader's `NSCache` right after it was loaded, and `NSCache` empties
+      itself when the system reports memory pressure (seen in 9 runs of 100 with the pressure level at
+      "warn" and 50 GB of swap in use, in none of 90 once it was back to normal). Not a fault of the
+      app; the tests could ask the loader again instead of looking into the cache.
+
 ## Themes (owner, 2026-11-17)
 
 - [ ] Preferences > Appearance: **Accent theme** with System (default), Neon (Griddo's lime and magenta),

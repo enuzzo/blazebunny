@@ -98,6 +98,11 @@ final class LibraryModel {
            let list = try? JSONDecoder().decode([SavedLibrary].self, from: data) {
             saved = list
         }
+        // A folder can come back without a disk being mounted (renamed back, a share that woke up):
+        // look again when the app is brought to the front.
+        observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.volumesChanged() }
+        })
         let nc = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
             observers.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -204,8 +209,11 @@ final class LibraryModel {
         // A library that goes away (another one chosen, a ghost closed) takes the viewer with it.
         closeViewer()
         preview.reset()
+        viewerPreview.reset()
         library = nil
         currentPath = nil
+        progress = nil
+        scanFailure = nil
         grid.clear()
         detail = nil
         selection = []
@@ -256,8 +264,12 @@ final class LibraryModel {
         grid.clear()
         // A library that goes away (another one chosen, a ghost closed) takes the viewer with it.
         closeViewer()
+        // Both image caches go by item id, and ids start again from 1 in every library: kept, the
+        // viewer would show the other library's image for the same id.
         preview.reset()
+        viewerPreview.reset()
         progress = nil
+        scanFailure = nil
         errorMessage = nil
         viewSerial += 1
         query = SearchQuery()
@@ -276,7 +288,11 @@ final class LibraryModel {
             savedSearches = (try? lib.index.savedSearches()) ?? []
         } catch {
             errorMessage = "Could not open the library: \(error.localizedDescription)"
+            // Nothing of the library shown before stays behind.
             library = nil
+            thumbnails.library = nil
+            savedSearches = []
+            refreshOnline()
             return
         }
         // First rows at once, then everything; the scan starts when the grid is up.
@@ -379,7 +395,19 @@ final class LibraryModel {
     private func volumesChanged() {
         let was = isOnline
         refreshOnline()
-        if isOnline && !was { startScan() }
+        if isOnline && !was {
+            // A folder that was away when the library was opened, and had never been indexed, was
+            // given a stand-in place for its data (`LibraryLocation.directory`). Now that the folder
+            // can say which library it is, open that one instead of scanning into the stand-in.
+            if let lib = library, let path = currentPath,
+               LibraryLocation.directory(for: lib.root, base: currentLibrary?.ghostBase ?? LibraryLocation.defaultBase)
+                .standardizedFileURL.path != lib.directory.standardizedFileURL.path {
+                library = nil
+                select(path: path)
+            } else {
+                startScan()
+            }
+        }
         if !isOnline && was { stopScan() }
     }
 
@@ -390,7 +418,7 @@ final class LibraryModel {
         guard let lib = library else { return }
         let q = query
         Task.detached(priority: .userInitiated) {
-            let folder = q.folder.flatMap { try? lib.index.dirID(forPath: $0) } ?? nil
+            let folder = lib.index.folderScope(forPath: q.folder)
             let values = facet == .date ? [] : ((try? lib.index.facetCounts(facet, filter: q.filter, search: q.text, folder: folder)) ?? [])
             let hist = facet == .date ? ((try? lib.index.monthHistogram(filter: q.filter, search: q.text, folder: folder)) ?? []) : []
             await MainActor.run { [weak self] in
@@ -442,7 +470,7 @@ final class LibraryModel {
         let throttle = ProgressThrottle()
         scanTask = Task.detached(priority: .utility) { [weak self] in
             do {
-                try await scanner.run { p in
+                let finished = try await scanner.run { p in
                     guard throttle.shouldReport(p) else { return }
                     // A cancelled scan may still report once more: ignore it after a switch.
                     Task { @MainActor in
@@ -450,11 +478,14 @@ final class LibraryModel {
                         self.didProgress(p)
                     }
                 }
+                if !finished { await self?.scanStopped(scanner) }
             } catch {
                 // The label and the kind of error only: the log never holds names or paths.
                 Perf.log("scan.failed \(type(of: error))")
                 await MainActor.run {
                     guard let self, self.scanner === scanner else { return }
+                    // The scan is over: nothing keeps asking it for thumbnails, no status stays behind.
+                    self.stopScan()
                     self.progress = nil
                     self.scanFailure = error.localizedDescription
                 }
@@ -469,6 +500,17 @@ final class LibraryModel {
         thumbnails.scanner = nil
         scanTask = nil
         scanAfterFirstLoad = false
+        // A scan that is stopped reports nothing more: its last "reading…" must not stay in the status bar.
+        if let p = progress, p.phase != .done { progress = nil }
+    }
+
+    /// The scan ended before its end without being stopped from here: the folder went away under it
+    /// (a disk pulled, a folder moved). The status goes back to rest and says what is the matter.
+    private func scanStopped(_ scanner: FolderScanner) {
+        guard self.scanner === scanner else { return }
+        stopScan()
+        refreshOnline()
+        if isOnline { scanFailure = "The folder could not be read to the end." }
     }
 
     private func didProgress(_ p: ScanProgress) {
@@ -525,7 +567,9 @@ final class LibraryModel {
         reloadTask = Task.detached(priority: .userInitiated) { [weak self] in
             if Task.isCancelled { return }
             let index = lib.index
-            let folder = q.folder.flatMap { try? index.dirID(forPath: $0) } ?? nil
+            // A folder that is no longer in the index (removed or renamed on disk) shows nothing,
+            // not the whole library.
+            let folder = index.folderScope(forPath: q.folder)
             let sectioned = q.sort.isByDate
             var shown = previous
             if wantsFirstPage,
@@ -591,7 +635,7 @@ final class LibraryModel {
         let q = query
         summaryTask?.cancel()
         summaryTask = Task.detached(priority: .userInitiated) { [weak self] in
-            let folder = q.folder.flatMap { try? lib.index.dirID(forPath: $0) } ?? nil
+            let folder = lib.index.folderScope(forPath: q.folder)
             guard !Task.isCancelled, let summary = try? lib.index.summary(filter: q.filter, search: q.text, folder: folder) else { return }
             // Images per month for the summary's line chart (the same cached read as the Date popover).
             let months = (try? lib.index.monthHistogram(filter: q.filter, search: q.text, folder: folder)) ?? []
@@ -676,14 +720,23 @@ final class LibraryModel {
 
     func copy(_ kind: CopyKind) {
         guard let lib = library else { return }
-        let lines: [String] = selection.compactMap { id in
-            guard let m = (try? lib.index.detail(id: id))??.metadata else { return nil }
-            switch kind {
-            case .prompt: return m.fullPrompt
-            case .text: return m.promptText
-            case .parameters: return m.prompt?.parameterString
-            }
-        }.filter { !$0.isEmpty }
+        let ids = selection
+        // One lookup per selected image, and everything may be selected: off the main thread.
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let lines: [String] = ids.compactMap { id -> String? in
+                guard let m = (try? lib.index.detail(id: id))??.metadata else { return nil }
+                switch kind {
+                case .prompt: return m.fullPrompt
+                case .text: return m.promptText
+                case .parameters: return m.prompt?.parameterString
+                }
+            }.filter { !$0.isEmpty }
+            await self?.finishCopy(kind, lines, from: lib)
+        }
+    }
+
+    private func finishCopy(_ kind: CopyKind, _ lines: [String], from lib: Library) {
+        guard library === lib else { return }
         guard !lines.isEmpty else { NSSound.beep(); return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)

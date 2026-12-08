@@ -70,14 +70,16 @@ struct GridSnapshot: Sendable {
     func position(ofID id: Int64) -> Int? { positions[id].map(Int.init) }
 
     func item(at path: IndexPath) -> BrowseItem? {
-        guard path.section < sections.count else { return nil }
-        let i = sections[path.section].range.lowerBound + path.item
-        return i < items.count ? items[i] : nil
+        position(of: path).map { items[$0] }
     }
 
+    /// The position of the item at `path`; nil for a path that is not in this snapshot (one the
+    /// collection view still holds from the list before).
     func position(of path: IndexPath) -> Int? {
-        guard path.section < sections.count else { return nil }
-        return sections[path.section].range.lowerBound + path.item
+        guard path.section >= 0, path.section < sections.count else { return nil }
+        let range = sections[path.section].range
+        guard path.item >= 0, path.item < range.count else { return nil }
+        return range.lowerBound + path.item
     }
 
     func indexPath(ofPosition i: Int) -> IndexPath? {

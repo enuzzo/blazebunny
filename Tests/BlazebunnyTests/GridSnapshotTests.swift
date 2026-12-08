@@ -77,4 +77,19 @@ struct GridSnapshotTests {
         let snap = try #require(GridSnapshot.make(items: list, sectioned: true, view: 1, previous: GridSnapshot()))
         #expect(snap.sourceCounts() == [.midjourney: 2, .camera: 1])
     }
+
+    @Test func aPathFromAnotherListIsNotAnItem() throws {
+        // Two months of two items each, then a shorter list: a path the collection view still holds
+        // from the longer one must not land on an item of another section, or past the end.
+        let ids: [Int64] = [1, 2, 40, 41]
+        let snapshot = try #require(GridSnapshot.make(items: items(ids), sectioned: true, view: 1, previous: GridSnapshot()))
+        #expect(snapshot.sections.count == 2)
+        #expect(snapshot.item(at: IndexPath(item: 1, section: 0))?.id == 2)
+        #expect(snapshot.position(of: IndexPath(item: 1, section: 1)) == 3)
+        #expect(snapshot.item(at: IndexPath(item: 2, section: 0)) == nil)
+        #expect(snapshot.position(of: IndexPath(item: 2, section: 0)) == nil)
+        #expect(snapshot.position(of: IndexPath(item: 5000, section: 1)) == nil)
+        #expect(snapshot.position(of: IndexPath(item: 0, section: 2)) == nil)
+        #expect(GridSnapshot().item(at: IndexPath(item: 0, section: 0)) == nil)
+    }
 }

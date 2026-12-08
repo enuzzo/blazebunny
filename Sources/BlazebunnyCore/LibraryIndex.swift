@@ -322,7 +322,7 @@ public final class LibraryIndex: @unchecked Sendable {
     /// metadata and thumbnail reset to pending.
     public func upsertFiles(_ files: [FileRecord]) throws {
         try sync {
-            try db.transaction {
+            try folderTransaction {
                 for f in files {
                     let dir = try ensureDir(Self.dirPath(of: f.relPath))
                     try db.run("""
@@ -379,8 +379,31 @@ public final class LibraryIndex: @unchecked Sendable {
     /// Records folders even when they hold no supported image (so empty folders show in the tree).
     public func upsertDirectories(_ paths: [String]) throws {
         try sync {
-            try db.transaction { for p in paths where !p.isEmpty { _ = try ensureDir(p) } }
+            try folderTransaction { for p in paths where !p.isEmpty { _ = try ensureDir(p) } }
         }
+    }
+
+    /// A transaction that may add folder rows. When it fails those rows are rolled back, so the ids
+    /// remembered for them are forgotten too: kept, they would point at no folder, or later at
+    /// another one that was given the same id.
+    private func folderTransaction(_ body: () throws -> Void) throws {
+        do {
+            try db.transaction(body)
+        } catch {
+            dirCache.removeAll()
+            throw error
+        }
+    }
+
+    /// Stands for a folder that is not in the index: no item is in it.
+    public static let missingFolder: Int64 = -1
+
+    /// What to pass as `folder` to the view queries for a folder path: nil (the whole library) only
+    /// when there is no path. A path that is no longer in the index (the folder was removed or
+    /// renamed on disk) gives `missingFolder`, so the view is empty instead of showing everything.
+    public func folderScope(forPath path: String?) -> Int64? {
+        guard let path else { return nil }
+        return (try? dirID(forPath: path)) ?? Self.missingFolder
     }
 
     /// Removes folder rows that are not in `keeping`, except folders that hold items (directly or

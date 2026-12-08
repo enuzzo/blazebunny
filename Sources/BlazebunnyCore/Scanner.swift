@@ -63,7 +63,10 @@ public final class FolderScanner: @unchecked Sendable {
         lock.withLock { priority = ids }
     }
 
-    public func run(progress: @escaping @Sendable (ScanProgress) -> Void = { _ in }) async throws {
+    /// Returns true when the scan ran to its end (its last report is `.done`), false when it stopped
+    /// before that: it was cancelled, or the folder went away. A scan that stops reports no `.done`.
+    @discardableResult
+    public func run(progress: @escaping @Sendable (ScanProgress) -> Void = { _ in }) async throws -> Bool {
         let start = Date()
         var p = ScanProgress(phase: .enumerating)
         func report() {
@@ -82,9 +85,10 @@ public final class FolderScanner: @unchecked Sendable {
             p.total = seenCount
             report()
         }
+        if isCancelled { return false }
         try index.upsertDirectories(listing.dirs)
         for record in listing.records {
-            if isCancelled { return }
+            if isCancelled { return false }
             seen.insert(record.relPath)
             if let k = known[record.relPath], k.size == record.size, k.mtime == record.mtime { continue }
             batch.append(record)
@@ -127,12 +131,12 @@ public final class FolderScanner: @unchecked Sendable {
                     (item.id, self.readMetadata(item))
                 }
                 // The disk may have vanished during this batch: do not record failures for it.
-                guard isRootReachable() else { return }
+                guard isRootReachable() else { return false }
                 try index.saveMetadata(results)
                 p.metadataDone += results.count
                 report()
             }
-            if isCancelled { return }
+            if isCancelled { return false }
 
             if let thumbnails {
                 // About as long as the metadata batch took, so metadata (search, filters,
@@ -140,7 +144,7 @@ public final class FolderScanner: @unchecked Sendable {
                 let budget = pendingMeta.isEmpty ? 0 : max(0.05, Date().timeIntervalSince(roundStart))
                 let sliceStart = Date()
                 repeat {
-                    guard let made = try await makeThumbnailBatch(thumbnails) else { return }
+                    guard let made = try await makeThumbnailBatch(thumbnails) else { return false }
                     if made == 0 { break }
                     didWork = true
                     if pendingMeta.isEmpty { p.phase = .thumbnails }
@@ -150,12 +154,16 @@ public final class FolderScanner: @unchecked Sendable {
             }
             if !didWork { break }
         }
-        if isCancelled { return }
+        if isCancelled { return false }
+        // A folder that is gone (and left nothing pending to stumble on) was not scanned: "done"
+        // would tell the user it is up to date.
+        guard isRootReachable() else { return false }
         counts = try index.counts()
         p.metadataDone = counts.metadataDone + counts.metadataFailed
         p.thumbnailsDone = counts.thumbnailsDone + counts.thumbnailsFailed
-        p.phase = isCancelled ? p.phase : .done
+        p.phase = .done
         report()
+        return true
     }
 
     /// Makes one batch of thumbnails, the prioritised (visible) items first.
@@ -203,7 +211,7 @@ public final class FolderScanner: @unchecked Sendable {
     }
 
     /// Lists supported files in directory order, skipping hidden files and packages.
-    /// `complete` is false when any directory could not be read.
+    /// `complete` is false when any directory could not be read, or the scan was cancelled meanwhile.
     func enumerate(onProgress: (Int) -> Void = { _ in }) -> (records: [FileRecord], dirs: [String], complete: Bool) {
         let keys: [URLResourceKey] = [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
         let hadError = Locked(false)
@@ -227,6 +235,9 @@ public final class FolderScanner: @unchecked Sendable {
             if entries % 200 == 0 || Date().timeIntervalSince(lastReport) > 0.25 {
                 lastReport = Date()
                 onProgress(entries)
+                // A cancelled scan (another library was chosen) stops walking the disk here, instead
+                // of listing a large or slow folder to its end for nothing.
+                if isCancelled { return (out, dirs, false) }
             }
             if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                 let p = relative(url)

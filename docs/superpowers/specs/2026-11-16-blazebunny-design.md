@@ -128,7 +128,9 @@ A *library* is one opened folder. All its data lives on the Mac in
 to the volume root, so the same disk mounted at another path, or on another
 day, reopens the same library. Volumes without a stable UUID (network shares,
 some FAT/exFAT disks) fall back to the volume name plus the relative path. A
-bookmark of the folder is stored too, to find it again if it moves.
+bookmark of the folder is stored too, to find it again if it moves. While the
+folder cannot be reached (disk not connected) there is no volume to ask, so the
+library is found by the folder path its index remembers (`root_path`).
 
 The app is **not sandboxed** in v1: it reads any folder the user opens, and
 plain bookmarks are enough.

@@ -773,6 +773,70 @@ Found and left (not broken enough, or a decision for the owner):
       "warn" and 50 GB of swap in use, in none of 90 once it was back to normal). Not a fault of the
       app; the tests could ask the loader again instead of looking into the cache.
 
+## Review round 3, pass 2: the summary and the rest of the UI (Fable, 2026-12-08)
+
+The owner's point: the gauge for "with a prompt" took the first and biggest place of the summary
+for a ratio many libraries do not have. Reasons and rules are in `docs/DESIGN-SYSTEM.md`
+("Library summary").
+
+- [x] **The gauge shows the share of the library** a view holds (a folder, a built-in view, a saved
+      search, filters, a search), compact (144 pt wide, about 80 pt tall, it was about 190), with
+      "492 of 3.012 images in <library>" beside it. The whole library shows no gauge.
+- [x] **With a prompt is one thin bar** with its count and share, low in the summary, hidden when no
+      image of the view has a prompt.
+- [x] Sources and Types only with two or more rows; one type or source is a line of the details.
+      "Added per month" is "Images per month". The details have the blocks' rule; no "Zero KB".
+- [x] A library with no prompts or generator data: the status bar says "1.612 indexed" (prompts only
+      when there are some, thumbnails only while some are missing); no "Unknown" badge on an image
+      with no known source; an empty built-in view says what is missing instead of "No Matches".
+- [x] Empty states: the welcome fills its column (it sat in a box of backdrop with the status bar's
+      rule as a dash under the button) and its button is the accent key; "Clear All" is a key and
+      is not shown when there is nothing to clear; with no library the inspector says "Nothing
+      Open" and fills its card.
+- [x] Tooltips that name the key: Copy Prompt (⌘C), Open (Return), the preview (Space).
+- [x] `ThumbnailLoaderTests` no longer fail when macOS empties the loader's `NSCache`: they check
+      what each request delivers, and what is in memory only when it is still there.
+- [x] The bench sets the inspector open before the phases that depend on it (a toggle lost to a
+      busy window server left folder, filter and search measured with the summary closed) and
+      saves pictures of a folder, a filter and a search (`04-folder`, `04-filter`, `04-search`).
+
+Speed. `--bench` on a generated folder of 3 012 small PNGs (60% with a Midjourney-style prompt,
+`--ghost`), window 1753 x 954 visible and active on a 2x 60 Hz display, release builds; "before" is
+1f9869f with only the bench change above. Main-thread CPU per phase, three runs each, alternated:
+
+| What | Before | Charts drawn in whenever they appear | After |
+|---|---|---|---|
+| Folder (the gauge appears) | 131 to 148 ms | 164 to 186 ms | 144 to 194 ms |
+| Back to the whole library | 168 to 176 ms | 155 to 168 ms | 124 to 151 ms |
+| Filter by source on (the gauge appears) | 179 to 184 ms | 159 to 201 ms | 116 to 136 ms |
+| Filter off | 123 to 140 ms | 111 to 133 ms | 118 to 180 ms |
+| Search, common word / clear | 94 to 103 / 100 to 116 ms | 127 to 138 / 110 to 121 ms | 91 to 101 / 86 to 105 ms |
+| Folder of 12 large images | 131 to 155 ms | 158 to 171 ms | 141 to 147 ms |
+
+The middle column is why charts that appear after the summary has settled are drawn at rest
+(`chartsDrawIn`): a gauge sweeping in on every folder, filter and search cost 15 to 45 ms each.
+The "after" runs were made before the last small changes (empty states, tooltips, the details'
+rule); the whole bench could not be run again with the window in front (four later runs had the
+window hidden behind another app, so their numbers mean nothing and are not recorded).
+To do: one full `--bench` of this change with the window visible.
+
+`bbscopebench` (100 000 generated items; no query changed, Core is untouched): summary 41.3 ms,
+with a search 66.6 ms, counts 13.8 ms, grid reload 24.4 ms (source filter 20.4 ms), month
+histogram 16.8 ms first call; all budgets "ok". The gauge adds no query: it divides the summary's
+total by the library's total, both already in the model.
+
+Left for the owner (taste):
+
+- [ ] Sources and "With a prompt" say nearly the same thing in a Midjourney library (63% twice).
+      The bar could go, or become a line of the details.
+- [ ] "Unknown" as a source name (a plain PNG is not unknown, it just says nothing): "No metadata"
+      or "Other"?
+- [ ] Built-in views that are empty for a library (Generated in a folder of photos) still show in
+      the sidebar; they could be hidden, dimmed or carry counts.
+- [ ] "Recently Added" goes by the image's own date, not the day it was added.
+- [ ] The gauge appears and leaves with the scope, so the blocks under it move by about 110 pt.
+- [ ] In the viewer the strip covers the bottom of a tall image while the mouse moves.
+
 ## Themes (owner, 2026-11-17)
 
 - [ ] Preferences > Appearance: **Accent theme** with System (default), Neon (Griddo's lime and magenta),

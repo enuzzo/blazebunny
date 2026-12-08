@@ -115,7 +115,11 @@ struct ContentView: View {
         .searchable(text: $model.query.text, placement: .toolbar, prompt: "Search prompts and names")
         .searchFocused($searchFocused)
         .onChange(of: model.searchFocusRequest) { _, _ in searchFocused = true }
-        .onReceive(NotificationCenter.default.publisher(for: .benchToggleInspector)) { _ in showInspector.toggle() }
+        .onReceive(NotificationCenter.default.publisher(for: .benchToggleInspector)) { note in
+            // The bench can also say which state it wants, so a toggle lost to a busy window
+            // server does not leave every later phase measured with the wrong panels.
+            showInspector = (note.object as? Bool) ?? !showInspector
+        }
         .toolbar {
             ToolbarItemGroup { ThumbnailControls(model: model) }
             ToolbarItem { SaveSearchButton(model: model, showSave: $showSave) }
@@ -202,8 +206,12 @@ struct DetailColumn: View {
                 } description: {
                     Text("Hops through your archive faster than you can scroll.\nOpen a folder of images to start. Blazebunny only reads it.")
                 } actions: {
-                    Button("Open Folder…") { model.openFolderPanel() }.keyboardShortcut("o")
+                    // The one thing to do here: the view's accent key.
+                    Button("Open Folder…") { model.openFolderPanel() }.keyboardShortcut("o").buttonStyle(.primaryKey(large: true))
                 }
+                // Fills the column: hugging its text, it sat in a box of backdrop with the status bar
+                // squeezed under the button.
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 // Header, filters and grid sit in one sunk well on the shell; thumbnails stay uncovered.
                 VStack(spacing: 0) {
@@ -266,19 +274,28 @@ struct GridArea: View {
         case .grid:
             GridHost(model: model)
         case .noMatches:
-            ContentUnavailableView {
-                Label("No Matches", systemImage: "line.3.horizontal.decrease.circle")
-            } description: {
-                Text(model.query.filter.isEmpty && model.query.text.isEmpty && model.query.folder != nil
-                     ? "No images in this folder."
-                     : model.query.filter.isEmpty && !model.query.text.isEmpty
-                     ? "No images match “\(model.query.text)”."
-                     : "No images match these filters.")
-            } actions: {
-                Button("Clear All") { model.clearAll() }
-                    .disabled(model.query.filter.isEmpty && model.query.text.isEmpty)
+            if let message = model.emptyViewMessage {
+                // A built-in view with nothing in it (Generated in a library of photos) is not a
+                // filter gone wrong: say what is missing, offer nothing to clear.
+                ContentUnavailableView(message.title, systemImage: message.symbol, description: Text(message.text))
+                    .frame(maxHeight: .infinity)
+            } else {
+                ContentUnavailableView {
+                    Label("No Matches", systemImage: "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text(model.query.filter.isEmpty && model.query.text.isEmpty && model.query.folder != nil
+                         ? "No images in this folder."
+                         : model.query.filter.isEmpty && !model.query.text.isEmpty
+                         ? "No images match “\(model.query.text)”."
+                         : "No images match these filters.")
+                } actions: {
+                    // Nothing to clear: no button, rather than one that cannot be pressed.
+                    if !(model.query.filter.isEmpty && model.query.text.isEmpty) {
+                        Button("Clear All") { model.clearAll() }.buttonStyle(.key(large: true))
+                    }
+                }
+                .frame(maxHeight: .infinity)
             }
-            .frame(maxHeight: .infinity)
         case .looking:
             if model.isOnline {
                 // The first scan: the empty grid tells what is happening (`FirstScanView`).
@@ -393,6 +410,8 @@ struct StatusBar: View {
         }
         .foregroundStyle(.secondary)
         .padding(.horizontal, DS.Space.l)
+        // The whole width also when it is empty (no library): its rule was a dash under the welcome.
+        .frame(maxWidth: .infinity)
         .frame(height: DS.Size.statusBar)
         .overlay(alignment: .top) { Divider() }
     }
@@ -401,8 +420,16 @@ struct StatusBar: View {
         let c = model.counts
         // While scanning, the thumbnail count is on the right: do not say it twice.
         let scanning = model.progress.map { $0.phase != .done } ?? false
-        let base = "\(c.total.formatted()) indexed · \(c.withPrompt.formatted()) with prompt"
-        return scanning ? base : base + " · \(c.thumbnailsDone.formatted()) thumbnails"
+        return Self.summaryText(c, scanning: scanning)
+    }
+
+    /// Only what says something: a library of photos has no prompts to count, and thumbnails are
+    /// worth a word only while some are still missing.
+    static func summaryText(_ c: LibraryIndex.Counts, scanning: Bool) -> String {
+        var parts = ["\(c.total.formatted()) indexed"]
+        if c.withPrompt > 0 { parts.append("\(c.withPrompt.formatted()) with prompt") }
+        if !scanning, c.thumbnailsDone < c.total { parts.append("\(c.thumbnailsDone.formatted()) thumbnails") }
+        return parts.joined(separator: " · ")
     }
 
     func phaseText(_ p: ScanProgress) -> String {

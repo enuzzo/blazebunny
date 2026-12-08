@@ -32,13 +32,25 @@ struct ThumbnailLoaderTests {
         let loader = ThumbnailLoader()
         loader.library = library
         #expect(loader.cached(1) == nil)
-        let image = try #require(await load(loader, 1, locations[0]))
-        #expect(image.width == 32)
-        #expect(loader.cached(1) != nil)
-        // A second request is answered from memory, at once, with no token to cancel.
-        var answered = false
-        let token = loader.load(1, at: locations[0]) { answered = $0 != nil }
-        #expect(answered && token == nil)
+        // The memory cache is an `NSCache`, which macOS may empty at any moment when memory is
+        // short: a thumbnail that is gone again is read again, which is right. What must hold is
+        // that a thumbnail still in memory answers at once, so that is tried until it is seen.
+        var fromMemory = false
+        for _ in 0..<20 where !fromMemory {
+            let image = try #require(await load(loader, 1, locations[0]))
+            #expect(image.width == 32)
+            // A second request is answered from memory, at once, with no token to cancel.
+            var answered: CGImage?
+            let token = loader.load(1, at: locations[0]) { answered = $0 }
+            if token == nil {
+                #expect(answered?.width == 32)
+                fromMemory = true
+            } else {
+                // Purged in between: the request is a real read, and it must still deliver.
+                loader.cancel(token)
+            }
+        }
+        #expect(fromMemory)
     }
 
     @Test func aRequestFromTheOldLibraryNeverReachesTheNewOne() async throws {
@@ -53,7 +65,9 @@ struct ThumbnailLoaderTests {
         loader.library = b
         let fresh = try #require(await load(loader, 7, locationsB[0]))
         #expect(fresh.width == 48)                // the same id now means the new library's image
-        #expect(loader.cached(7)?.width == 48)
+        // Whatever is in memory for that id is the new library's (nothing, if macOS emptied the cache).
+        #expect(loader.cached(7).map { $0.width == 48 } ?? true)
+        #expect(try #require(await load(loader, 7, locationsB[0])).width == 48)
         try await Task.sleep(for: .milliseconds(100))
         #expect(stale.isEmpty)                    // the old request was dropped, not answered late
     }
@@ -96,25 +110,35 @@ struct ThumbnailLoaderTests {
         defer { try? FileManager.default.removeItem(at: base) }
         let loader = ThumbnailLoader()
         loader.library = library
+        // What each request delivers is what counts. What is in memory is checked only when it is
+        // still there: the cache is an `NSCache`, which macOS empties when memory is short.
         let small = try #require(await load(loader, 1, locations[0], .small))
         #expect(small.width == 256)
         // Half is in memory: enough for a small cell, not for a large one, which still gets it meanwhile.
-        #expect(loader.cached(1, detail: .small) != nil && loader.cached(1, detail: .full) == nil && loader.cached(1) == nil)
-        #expect(loader.best(1)?.detail == .small)
+        #expect(loader.cached(1, detail: .full) == nil && loader.cached(1) == nil)
+        if let kept = loader.best(1) {
+            #expect(kept.detail == .small && kept.image.width == 256)
+        }
         let whole = try #require(await load(loader, 1, locations[0], .full))
         #expect(whole.width == 512)
-        #expect(loader.best(1)?.detail == .full && loader.cached(1)?.width == 512)
-        // The whole one answers a small cell too, at once, and a late half-size decode never replaces it.
+        // A late half-size decode never replaces the whole one: nothing smaller is ever kept after it.
+        if let kept = loader.best(1) { #expect(kept.detail == .full && kept.image.width == 512) }
+        // The whole one answers a small cell too, at once; if it was purged, the cell gets its half.
         var answered: CGImage?
-        #expect(loader.load(1, at: locations[0], detail: .small) { answered = $0 } == nil)
-        #expect(answered?.width == 512)
+        let token = loader.load(1, at: locations[0], detail: .small) { answered = $0 }
+        if token == nil {
+            #expect(answered?.width == 512)
+        } else {
+            loader.cancel(token)
+            #expect(try #require(await load(loader, 1, locations[0], .small)).width == 256)
+        }
         // Both asked at the same time: each gets its own, the whole one stays in memory.
         async let a = load(loader, 2, locations[1], .small)
         async let b = load(loader, 2, locations[1], .full)
         let (half, full) = await (a, b)
         #expect(half?.width == 256 && full?.width == 512)
         try await Task.sleep(for: .milliseconds(50))
-        #expect(loader.best(2)?.detail == .full)
+        if let kept = loader.best(2) { #expect(kept.detail == .full) }
     }
 
     @Test func decodesIntoTheWindowColourSpaceInTheLayoutALayerShows() async throws {

@@ -36,7 +36,8 @@ replaces the dark frosted-glass language. What the owner asked for and why:
   first attempts looked like a llama and like space invaders). Pure functions of time in one `Canvas`,
   paused when idle.
 - **Charts are refined graphics** (`Charts.swift`): a semicircle gauge with fine ticks and the only
-  gradient on its bar, a smooth line over a soft area with hover, thin bars. They use the space.
+  gradient on its bar, a smooth line over a soft area with hover, thin bars. Each one earns its room
+  (see "Library summary" below: the gauge is compact and shows the one ratio every library has).
 - **Micro-motion** under 0.5 s: keys sink 1 pt when pressed, the ivory key springs in, copy confirms in
   place with a check that draws itself, charts draw themselves once. Reduce Motion turns it all off.
 
@@ -61,7 +62,7 @@ its line box is 1.48 em against 1.28 em.
 | Role (`DS.TextStyle`) | Size / weight | Mono size | Tracking | Used for | Why |
 |---|---|---|---|---|---|
 | `display` | 40 / regular (mono) | 40 | thousands separator pulled in by 0.3 em | the one big statistic | One display number per screen; the separator would otherwise read "23 . 193". Sits on one baseline with its unit. |
-| `title` | 20 / medium | n/a | -0.3 | page or view title | Between Apple Title 2 (17) and Title 1 (22); tighter tracking at larger size. |
+| `title` | 20 / medium | 20 (regular) | -0.3 | page or view title; in the mono, the gauge's value | Between Apple Title 2 (17) and Title 1 (22); tighter tracking at larger size. The gauge's number is the second statistic of the summary, so it takes this role and leaves `display` to the total (one display number per screen). |
 | `reading` | 15 / regular | n/a | 0 | the prompt | Text read in sentences; about 22 pt leading. |
 | `headline` | 13 / semibold (600) | n/a | 0 | popover and sheet titles, month headers | Real 600 gives a clear step over body. |
 | `body` | 13 / regular | n/a | 0 | sidebar rows, default copy | Apple macOS default. |
@@ -115,6 +116,46 @@ the number looks like; a count with more digits must never push its bar. The sam
 label | value columns of the inspector: one label column width (`DS.Size.inspectorLabel`), values
 left-aligned on the same x.
 
+## Library summary (2026-12-08)
+
+What the inspector shows when no image is selected. Rule: **a chart must earn its room, and must
+still make sense for a folder of plain photos.** The owner's note that started it: the gauge for
+"with a prompt" took the first and biggest place for a ratio many libraries do not have.
+
+Top to bottom:
+
+1. **The total** (`display`, rolling) with the view's name.
+2. **Share of the library**, the gauge. Only when the view is a part of the library (a folder, a
+   built-in view, a saved search, filters, a search): "this is 16% of the library", with
+   "492 of 3.012 images in <library>" beside it. Every library has this ratio, it changes with every
+   folder and filter, and it costs nothing (the view's total and the library's total are both in
+   the model already). The whole library has nothing to compare itself with, so it shows no gauge:
+   a gauge standing at 100% would be decoration. Weighed and dropped: thumbnails ready or share
+   indexed (100% except during a scan, and the status bar's dots already tell that), disk space
+   (Finder's job, and it does not move with a filter), with a prompt (not universal).
+   The gauge is `DS.Size.gauge` (144) wide with an 8 pt arc and 41 ticks, about 80 pt tall with its
+   caption beside it; it used to span the inspector (about 190 pt tall). Its value is a `title`
+   mono number: whole numbers from 10% up, one decimal below, never "100" for a part and never "0"
+   for something (`GaugeChart.percentText`).
+3. **Images per month**, the line (was "Added per month": the dates are the images' own, not the
+   day they were added).
+4. **Sources** and **Types**, thin bars, only when there are two or more: a table of one row at
+   100% says nothing, so a single type or source is a line of the details ("Type PNG"). A lone
+   "Unknown" source is not shown at all.
+5. **With a prompt**, one thin bar with its count and share in the block's note (about 40 pt).
+   Hidden when no image of the view has a prompt.
+6. **Details** (size, dates, type, source, folder), set apart by the same rule as the blocks.
+
+The same rule outside the summary: the status bar names prompts only when there are some and
+thumbnails only while some are missing; an image with no known source gets no "Unknown" badge in
+the inspector; a built-in view with nothing in it says what is missing ("No Photos: no image in
+<library> carries camera data") instead of "No Matches" with a Clear All that clears nothing.
+
+Charts draw themselves once, when the summary appears. One that appears later because the view
+changed (the gauge of a folder, the bars of a view with two sources) is drawn at rest
+(`chartsDrawIn` in the environment, off 1.5 s after the summary appears): drawing it in on every
+folder or filter cost 15 to 45 ms of the main thread per change (measured, `docs/MILESTONES.md`).
+
 ## Spacing, size and shape
 
 - 4 pt base grid, 8 pt for layout (`DS.Space`: 4, 8, 12, 16, 24; `iconGap` 6 between a small icon and its
@@ -131,6 +172,11 @@ left-aligned on the same x.
   the image stepping 4 pt back, source badge 18 pt with a 10 pt glyph (`DS.Size.thumbnail*`, `monthHeader`,
   `selectionRing`, `selectionInset`, `cellBadge`). Popovers 280 / 360 pt wide, sheets 380.
 - Hairline borders at 9% white; one accent at a time; ghost tint (amber) only for ghosts.
+- Charts: the gauge is 144 wide (`DS.Size.gauge`: its 41 ticks still read as ticks, and the caption
+  keeps half the inspector) with an 8 pt arc (`gaugeStroke`); thin bars are 4 pt (`dataBarHeight`);
+  the dot in front of a named share is 6 (`chartDot`); percentages sit in a 32 pt column
+  (`percentColumn`, wide enough for "100%"). Chart greys are tokens too (`Palette.barNeutral`,
+  `gaugeStart`, `gaugeLit`).
 
 ## Sidebar
 
@@ -221,6 +267,9 @@ decorate. Tokens are in `DS.Motion`.
   cell has waited longer: a first scan, a cold start. Never while the grid scrolls faster than
   `fastScroll` (1 500 pt/s). Numbers and reasons in `docs/MILESTONES.md` ("Thumbnails").
 - **Sidebar hover and selection**: `quick` (0.12 s).
+- **Charts**: the gauge sweeps to its value in `gauge` (0.45 s, ease-out; it was 1.2 s), the line
+  draws in 1.3 s and the bars fill in 0.9 s, once, when the summary appears; never again when the
+  view changes (see "Library summary").
 - With Reduce Motion none of these animate: the reflow still waits for the panel and then happens at once.
 - Never animate during a fast scroll; never put anything over the thumbnails.
 

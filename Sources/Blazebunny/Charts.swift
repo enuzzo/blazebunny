@@ -3,54 +3,77 @@ import SwiftUI
 // Charts for the library summary: refined graphics, not dots. Thin strokes, a soft area, dashed
 // guides; the only gradient is on a gauge's bar or under a line; the accent marks the tip or the
 // current point. Everything animates once when it appears (Reduce Motion: drawn at rest).
+// Each one has to earn its room: a ratio every library has gets the gauge, a ratio only some
+// have gets a thin bar, and a table of one row is a line of the details instead.
 
-/// A semicircle gauge for one ratio: a thick arc whose filled part carries a gradient (graphite to
-/// ivory to accent), fine ticks inside (every fifth longer, lit up to the value, the tip in the
-/// accent), and the value as a big mono number inside the arc.
+private struct ChartsDrawInKey: EnvironmentKey { static let defaultValue = true }
+
+extension EnvironmentValues {
+    /// Whether a chart that appears draws itself in. The summary turns it off once it has been on
+    /// screen for a moment: a chart that comes and goes with a filter or a folder then appears at
+    /// rest, so changing the view never pays for an animation (measured, `docs/MILESTONES.md`).
+    var chartsDrawIn: Bool {
+        get { self[ChartsDrawInKey.self] }
+        set { self[ChartsDrawInKey.self] = newValue }
+    }
+}
+
+/// A compact semicircle gauge for one ratio: an arc whose filled part carries a gradient (graphite
+/// to ivory to accent), fine ticks inside (every fifth longer, lit up to the value, the tip in the
+/// accent) and the value as a mono number under the arc. `DS.Size.gauge` wide: an instrument beside
+/// its caption, not a headline (it used to fill the summary's width for a ratio many libraries
+/// do not have).
 struct GaugeChart: View {
     /// 0...1
     let value: Double
-    let caption: String
+    /// The value as it is read, without the sign: "63", "0,4".
+    let text: String
     @State private var shown = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.chartsDrawIn) private var drawIn
 
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let r = w / 2 - 8
-            let center = CGPoint(x: w / 2, y: r + 8)
+        let stroke = DS.Size.gaugeStroke
+        let r = (DS.Size.gauge - stroke) / 2
+        ZStack(alignment: .bottom) {
             ZStack {
                 // Track, then the filled part of the same arc (upper half of a circle).
                 Circle().trim(from: 0.5, to: 1)
-                    .stroke(DS.Palette.track, style: StrokeStyle(lineWidth: 11, lineCap: .round))
+                    .stroke(DS.Palette.track, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
                 Circle().trim(from: 0.5, to: 0.5 + 0.5 * shown)
-                    .stroke(LinearGradient(colors: [Color(white: 0.36), DS.Palette.ivoryTop, DS.Tint.accentHi, DS.Tint.accent],
+                    .stroke(LinearGradient(colors: [DS.Palette.gaugeStart, DS.Palette.ivoryTop, DS.Tint.accentHi, DS.Tint.accent],
                                            startPoint: .leading, endPoint: .trailing),
-                            style: StrokeStyle(lineWidth: 11, lineCap: .round))
-                GaugeTicks(lit: shown, radius: r - 16).foregroundStyle(DS.Palette.dotFile)
-                GaugeTicks(lit: shown, radius: r - 16, onlyLit: true).foregroundStyle(Color(white: 0.79))
-                GaugeTicks(lit: shown, radius: r - 16, onlyTip: true).foregroundStyle(DS.Tint.accent)
+                            style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+                GaugeTicks(lit: shown, radius: r - stroke).foregroundStyle(DS.Palette.dotFile)
+                GaugeTicks(lit: shown, radius: r - stroke, onlyLit: true).foregroundStyle(DS.Palette.gaugeLit)
+                GaugeTicks(lit: shown, radius: r - stroke, onlyTip: true).foregroundStyle(DS.Tint.accent)
             }
             .frame(width: r * 2, height: r * 2)
-            .position(center)
-            // The number sits inside the arc, its baseline a little above the arc's ends.
-            VStack(spacing: DS.Space.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text((value * 100).formatted(.number.precision(.fractionLength(1))))
-                        .dsText(.display, .number)
-                    Text("%").dsText(.body, .number).foregroundStyle(.secondary)
-                }
-                Text(caption).dsText(.meta).foregroundStyle(.secondary).lineLimit(1)
+            // Only the upper half takes room: the arc's round ends reach half a stroke below it.
+            .frame(width: DS.Size.gauge, height: r + stroke, alignment: .top)
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.hairGap) {
+                Text(text).dsText(.title, .number)
+                Text("%").dsText(.meta, .number).foregroundStyle(.secondary)
             }
-            .position(x: center.x, y: center.y - 24)
         }
-        .aspectRatio(2 / 1.1, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(text) percent")
+        // Drawn once, briefly: a later change (a filter, a scan) moves it at once. Animating it again
+        // on every change kept the main thread busy redrawing the whole summary (measured: about
+        // 40 ms a filter).
         .onAppear {
-            if reduceMotion { shown = value } else { withAnimation(.easeOut(duration: 1.2)) { shown = value } }
+            if reduceMotion || !drawIn { shown = value } else { withAnimation(DS.Motion.gauge) { shown = value } }
         }
-        // Drawn once: a later change (a filter, a scan) moves it at once. Animating it again on every
-        // change kept the main thread busy redrawing the whole summary (measured: about 40 ms a filter).
         .onChange(of: value) { _, v in shown = v }
+    }
+
+    /// A share as people read it: whole numbers from 10 up, one decimal below, and never "100" for
+    /// a part or "0" for something ("99", "<0,1").
+    static func percentText(_ ratio: Double) -> String {
+        let pct = max(0, min(1, ratio)) * 100
+        if pct >= 10 { return Int(ratio < 1 ? min(99, pct.rounded()) : 100).formatted() }
+        if pct > 0, pct < 0.1 { return "<" + 0.1.formatted(.number.precision(.fractionLength(1))) }
+        return pct.formatted(.number.precision(.fractionLength(1)))
     }
 }
 
@@ -61,7 +84,7 @@ struct GaugeTicks: Shape {
     let radius: CGFloat
     var onlyLit = false
     var onlyTip = false
-    static let count = 61
+    static let count = 41
 
     var animatableData: Double {
         get { lit }
@@ -77,13 +100,13 @@ struct GaugeTicks: Shape {
             if onlyTip && i != litCount { continue }
             let a = Double.pi + Double.pi * Double(i) / Double(Self.count - 1)
             let end = i == 0 || i == Self.count - 1
-            let len: CGFloat = end ? 14 : (i % 5 == 0 ? 10 : 6)
+            let len: CGFloat = end ? 8 : (i % 5 == 0 ? 6 : 3.5)
             let outer = CGPoint(x: c.x + radius * cos(a), y: c.y + radius * sin(a))
             let inner = CGPoint(x: c.x + (radius - len) * cos(a), y: c.y + (radius - len) * sin(a))
             p.move(to: outer)
             p.addLine(to: inner)
         }
-        return p.strokedPath(StrokeStyle(lineWidth: 1.4, lineCap: .round))
+        return p.strokedPath(StrokeStyle(lineWidth: 1.2, lineCap: .round))
     }
 }
 
@@ -96,6 +119,7 @@ struct LineAreaChart: View {
     @State private var drawn = 0.0
     @State private var hover: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.chartsDrawIn) private var drawIn
 
     var body: some View {
         GeometryReader { geo in
@@ -158,7 +182,7 @@ struct LineAreaChart: View {
         }
         .frame(height: height)
         .onAppear {
-            if reduceMotion { drawn = 1 } else { withAnimation(.easeOut(duration: 1.3)) { drawn = 1 } }
+            if reduceMotion || !drawIn { drawn = 1 } else { withAnimation(.easeOut(duration: 1.3)) { drawn = 1 } }
         }
     }
 }
@@ -195,6 +219,34 @@ struct SmoothArea: Shape {
     }
 }
 
+/// One thin bar on its sunk track: `fraction` of the width filled, in ivory when `lit` (the largest
+/// share, or a ratio on its own), neutral otherwise. It fills once when it appears.
+struct ThinBar: View {
+    let fraction: Double
+    var lit = true
+    /// Bars of one table fill one after another.
+    var order = 0
+    @State private var filled = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.chartsDrawIn) private var drawIn
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(DS.Palette.track)
+                    .overlay(Capsule().stroke(Color.black.opacity(0.5), lineWidth: 0.5))
+                Capsule()
+                    .fill(lit ? AnyShapeStyle(LinearGradient(colors: [DS.Palette.ivoryBottom, DS.Palette.ivoryTop], startPoint: .leading, endPoint: .trailing))
+                              : AnyShapeStyle(DS.Palette.barNeutral))
+                    .frame(width: filled ? max(3, geo.size.width * CGFloat(max(0, min(1, fraction)))) : 0)
+                    .animation(reduceMotion || !drawIn ? nil : .easeOut(duration: 0.9).delay(0.15 + Double(order) * 0.09), value: filled)
+            }
+        }
+        .frame(height: DS.Size.dataBarHeight)
+        .onAppear { filled = true }
+    }
+}
+
 /// Thin bars for shares: the largest in ivory, the rest neutral, each with its count and share.
 /// They fill one after another when they appear.
 struct ShareBars: View {
@@ -205,38 +257,24 @@ struct ShareBars: View {
         var dot: Color?
     }
     let rows: [Row]
-    @State private var filled = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let total = max(1, rows.map(\.count).reduce(0, +))
         VStack(spacing: DS.Space.m) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { k, row in
-                VStack(spacing: 7) {
+                VStack(spacing: DS.Space.iconGap) {
                     HStack(spacing: DS.Space.s) {
-                        if let dot = row.dot { Circle().fill(dot).frame(width: 6, height: 6) }
+                        if let dot = row.dot { Circle().fill(dot).frame(width: DS.Size.chartDot, height: DS.Size.chartDot) }
                         Text(row.name).dsText(.label).lineLimit(1)
                         Spacer(minLength: DS.Space.s)
                         Text(row.count.formatted()).dsText(.label, .number)
                         Text("\(Int((100 * Double(row.count) / Double(total)).rounded()))%")
                             .dsText(.meta, .number).foregroundStyle(.secondary)
-                            .frame(width: 32, alignment: .trailing)
+                            .frame(width: DS.Size.percentColumn, alignment: .trailing)
                     }
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(DS.Palette.track)
-                                .overlay(Capsule().stroke(Color.black.opacity(0.5), lineWidth: 0.5))
-                            Capsule()
-                                .fill(k == 0 ? AnyShapeStyle(LinearGradient(colors: [DS.Palette.ivoryBottom, DS.Palette.ivoryTop], startPoint: .leading, endPoint: .trailing))
-                                             : AnyShapeStyle(Color(white: 0.42)))
-                                .frame(width: filled ? max(3, geo.size.width * CGFloat(row.count) / CGFloat(total)) : 0)
-                                .animation(reduceMotion ? nil : .easeOut(duration: 0.9).delay(0.15 + Double(k) * 0.09), value: filled)
-                        }
-                    }
-                    .frame(height: 4)
+                    ThinBar(fraction: Double(row.count) / Double(total), lit: k == 0, order: k)
                 }
             }
         }
-        .onAppear { filled = true }
     }
 }

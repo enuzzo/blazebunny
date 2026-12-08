@@ -55,4 +55,21 @@ extension LibraryModel {
             return [Crumb(id: "all", title: "everything, subfolders included", target: nil)]
         }
     }
+
+    /// What to say when a built-in view, shown as it is (no filter or search added), holds nothing.
+    var emptyViewMessage: (title: String, symbol: String, text: String)? {
+        guard case .view(let view) = sidebarSelection, query.text.isEmpty else { return nil }
+        // "Recently Added" counts back from the moment it was chosen: any start date is that view.
+        var shown = query.filter, own = view.filter
+        if view == .recent, shown.dateFrom != nil { shown.dateFrom = nil; own.dateFrom = nil }
+        guard shown == own else { return nil }
+        let library = currentLibraryName
+        switch view {
+        case .all: return nil
+        case .recent: return ("Nothing Recent", view.symbol, "No image in \(library) is dated in the last 30 days.")
+        case .generated: return ("No Generated Images", view.symbol, "No image in \(library) carries a prompt from Midjourney or Stable Diffusion.")
+        case .photos: return ("No Photos", view.symbol, "No image in \(library) carries camera data.")
+        case .screenshots: return ("No Screenshots", view.symbol, "No image in \(library) was recognised as a screenshot.")
+        }
+    }
 }

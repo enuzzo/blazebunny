@@ -62,6 +62,13 @@ enum DS {
         static let monoDigitWidth: CGFloat = 7.2
         static let dataBar: CGFloat = 72
         static let dataBarHeight: CGFloat = 4
+        /// Charts: the gauge (a compact instrument beside its caption: wide enough for its 41 ticks
+        /// to read as ticks, narrow enough to leave the caption half the inspector), its arc, the
+        /// dot in front of a named share and the column its percentage sits in ("100%").
+        static let gauge: CGFloat = 144
+        static let gaugeStroke: CGFloat = 8
+        static let chartDot: CGFloat = 6
+        static let percentColumn: CGFloat = 32
         static let inspectorLabel: CGFloat = 92
         /// Thumbnails: the slider's range, its starting value and the step of ⌘+ and ⌘−.
         static let thumbnailMin: CGFloat = 80
@@ -255,6 +262,10 @@ extension DS {
         /// Bars that show data are neutral: the accent is kept for selection.
         static let dataBar = Color.white.opacity(0.45)
         static let dataTrack = Color.white.opacity(0.08)
+        /// Charts: a share bar that is not the largest, the dark end of the gauge's arc and its lit ticks.
+        static let barNeutral = Color(white: 0.42)
+        static let gaugeStart = Color(white: 0.36)
+        static let gaugeLit = Color(white: 0.79)
         /// A sidebar row under the pointer.
         static let hover = Color.white.opacity(0.07)
         static let glassFill = Color.white.opacity(0.045)
@@ -282,6 +293,8 @@ extension DS {
         static let spring = Animation.spring(duration: 0.32, bounce: 0.28)
         /// A number rolling to its new value.
         static let roll = Animation.easeOut(duration: 0.45)
+        /// The gauge's arc and ticks arriving at their value, once, when the gauge appears.
+        static let gauge = Animation.easeOut(duration: 0.45)
         /// The grid's reflow: how long thumbnails glide to their new place (ease-out), how long the
         /// width must rest before the reflow starts (a side panel has finished sliding), and the
         /// shortest time between two reflows while the size slider is dragged.

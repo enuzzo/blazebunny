@@ -13,6 +13,7 @@ struct InspectorView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.xl) {
                     PreviewImage(preview: model.preview)
+                        .help("Space or a double-click in the grid opens the viewer")
                     if model.selection.count > 1 {
                         Text("\(model.selection.count) selected — copy puts one prompt per line")
                             .dsText(.meta).foregroundStyle(.secondary)
@@ -21,7 +22,9 @@ struct InspectorView: View {
                         // Parsed once per draw: `prompt` splits the text and its parameters every time it is asked.
                         let prompt = m.prompt
                         let text = prompt?.text ?? m.promptRaw.flatMap { $0.isEmpty ? nil : $0 }
-                        header(m, hasPrompt: text != nil)
+                        // An image that says nothing about where it comes from gets no badge: "Unknown"
+                        // on every picture of a plain folder read like an error.
+                        if m.source != .unknown || text != nil { header(m, hasPrompt: text != nil) }
                         if let text { promptSection(m, text, hasParameters: prompt != nil) }
                         else if m.source == .camera, let e = m.camera?.exposureSummary { exposureAction(e) }
                         if let p = prompt, !p.parameters.isEmpty { midjourneySection(p) }
@@ -44,8 +47,11 @@ struct InspectorView: View {
                 .onAppear { model.summaryVisible = true }
                 .onDisappear { model.summaryVisible = false }
         } else {
-            ContentUnavailableView("No Selection", systemImage: "photo.on.rectangle",
-                                   description: Text("Select an image to see its details."))
+            // No library is open, so there is no image to select: say what will be here, and fill the
+            // card (hugging its text, it floated in the middle of the shell).
+            ContentUnavailableView("Nothing Open", systemImage: "photo.on.rectangle",
+                                   description: Text("Open a folder to see what it holds."))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -86,9 +92,11 @@ struct InspectorView: View {
             HStack(spacing: DS.Space.s) {
                 Button { model.copy(.prompt) } label: { CopyLabel(title: "Copy Prompt", copied: model.copiedKind == .prompt) }
                     .buttonStyle(.primaryKey(large: true))
+                    .help("Copy the prompt (⌘C)")
                 if hasParameters {
                     Button { model.copy(.text) } label: { CopyLabel(title: "Copy Text", copied: model.copiedKind == .text) }
                         .buttonStyle(.key)
+                        .help("Copy the prompt without its parameters")
                     Button { model.copy(.parameters) } label: { CopyLabel(title: "Parameters", copied: model.copiedKind == .parameters) }
                         .buttonStyle(.key)
                         .help("Copy the parameters")
@@ -205,6 +213,7 @@ struct InspectorView: View {
             HStack(spacing: DS.Space.s) {
                 Button("Show in Finder") { model.revealInFinder() }.buttonStyle(.key(large: true))
                 Button("Open") { model.openOriginal() }.buttonStyle(.key(large: true))
+                    .help("Open in the default app (Return)")
             }
             .disabled(!model.isOnline)
             if !model.isOnline {

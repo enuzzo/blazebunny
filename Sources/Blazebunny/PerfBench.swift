@@ -106,6 +106,10 @@ final class PerfBench {
                 }
             }
         }
+        // Every later phase is measured with the inspector open (the summary is part of what a
+        // folder, a filter or a search costs), whatever became of the toggles above.
+        NotificationCenter.default.post(name: .benchToggleInspector, object: true)
+        await pause(0.9)
         for i in 0..<6 {
             await phase("sidebar.toggle.\(i)", settle: 0.9) {
                 Self.splitViewController()?.toggleSidebar(nil)
@@ -122,11 +126,14 @@ final class PerfBench {
         let folder = model.folderRows.first?.id
         if let folder {
             await phase("scope.folder") { model.selectSidebar(.folder(folder)) }
+            Perf.snapshot("04-folder")
             if let path = model.currentPath { await phase("scope.library") { model.selectSidebar(.library(path)) } }
         }
         await phase("filter.source.on") { model.toggle(.source, ItemSource.midjourney.rawValue) }
+        Perf.snapshot("04-filter")
         await phase("filter.source.off") { model.clearAll() }
         await phase("search.common", settle: 0.9) { model.query.text = "lantern" }
+        Perf.snapshot("04-search")
         await phase("search.clear", settle: 0.9) { model.query.text = "" }
 
         await scroll(name: "scroll.slow", pointsPerSecond: 3000, seconds: 3)
@@ -143,9 +150,9 @@ final class PerfBench {
             for k in 0..<4 { await pause(0.05); Perf.snapshot("05-step-fade-\(k)") }
         }
         // Deep in the list, a side panel must leave the same pictures on screen.
-        await phase("inspector.deep.close", settle: 1.0) { NotificationCenter.default.post(name: .benchToggleInspector, object: nil) }
+        await phase("inspector.deep.close", settle: 1.0) { NotificationCenter.default.post(name: .benchToggleInspector, object: false) }
         Perf.snapshot("05-scrolled-inspector-closed")
-        await phase("inspector.deep.open", settle: 1.0) { NotificationCenter.default.post(name: .benchToggleInspector, object: nil) }
+        await phase("inspector.deep.open", settle: 1.0) { NotificationCenter.default.post(name: .benchToggleInspector, object: true) }
         Perf.snapshot("05-scrolled-inspector-open")
         await scroll(name: "scroll.fast", pointsPerSecond: 30000, seconds: 3)
         await scroll(name: "scroll.back", pointsPerSecond: -60000, seconds: 2)

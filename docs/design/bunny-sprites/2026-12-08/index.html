@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Blazebunny — i conigli della scansione</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "Space Grotesk"; src: url("../../../../Resources/Fonts/SpaceGrotesk%5Bwght%5D.ttf"); font-weight: 300 700; }
+@font-face { font-family: "Space Mono"; src: url("../../../../Resources/Fonts/SpaceMono-Bold.ttf"); font-weight: 700; }
+:root {
+  --page: #050608; --shell-a: #232427; --shell-b: #191a1d; --well: #0a0b0d;
+  --card-a: #25262a; --card-b: #1d1e21; --key-a: #1f2023; --key-b: #18191c;
+  --text: #eef0f5; --text-2: #9399a6; --deco: #5d626d;
+  --ivory-a: #f6f1e7; --ivory-b: #d8d1c2; --ink: #17161a;
+  --accent: #f26a21; --accent-hi: #ff8c4a; --on-accent: #1c0a00; --accent-text: #ff9d62; --ok: #8ed6a0; --warn: #f57361;
+  --raise: inset 0 1px 0 rgba(255,255,255,.08), 0 1px 0 rgba(0,0,0,.65), 0 8px 16px -8px rgba(0,0,0,.6);
+  --raise-sm: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(0,0,0,.6), 0 4px 8px -4px rgba(0,0,0,.55);
+  --raise-ivory: inset 0 1px 0 rgba(255,255,255,.85), 0 1px 0 rgba(0,0,0,.7), 0 6px 12px -4px rgba(0,0,0,.6);
+  --sunk: inset 0 2px 4px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.035), 0 1px 0 rgba(255,255,255,.04);
+  --font: "Space Grotesk", -apple-system, system-ui, sans-serif; --mono: "Space Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; padding: 28px; font: 400 14px/1.45 var(--font); color: var(--text); }
+.shell { max-width: 1240px; margin: 0 auto; padding: 22px; border-radius: 14px; background: linear-gradient(var(--shell-a), var(--shell-b)); box-shadow: var(--raise); }
+h1 { margin: 0; font-size: 26px; font-weight: 600; } h1 span { color: var(--accent-text); }
+header p { margin: 4px 0 18px; color: var(--text-2); max-width: 760px; }
+.caption { font: 700 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.list { display: grid; gap: 18px; }
+.card { padding: 16px; border-radius: 12px; background: linear-gradient(var(--card-a), var(--card-b)); box-shadow: var(--raise); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; }
+.card.fav { box-shadow: var(--raise), 0 0 0 2px var(--accent); } .card.out { opacity: .45; }
+.sheet { width: 100%; border-radius: 10px; box-shadow: var(--sunk); display: block; }
+.field { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--well); box-shadow: var(--sunk); display: grid; grid-template-columns: repeat(auto-fill, 32px); gap: 6px; justify-content: center; }
+.sp { width: 32px; height: 32px; background-size: 300% 200%; background-repeat: no-repeat; transition: opacity .25s; }
+.sp.off { opacity: 0; }
+.sizes { display: flex; gap: 14px; align-items: flex-end; margin-top: 10px; }
+.sizes .sp { border-radius: 4px; }
+h2 { margin: 0; font-size: 17px; font-weight: 600; } h2 .n { font: 700 12px var(--mono); color: var(--accent-text); margin-right: 6px; }
+.tag { display: inline-block; margin: 4px 0 10px; padding: 2px 8px; border-radius: 6px; font: 700 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); background: var(--well); box-shadow: var(--sunk); }
+.note { margin: 0 0 8px; }
+.pc { display: grid; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 13px; color: var(--text-2); }
+.pc .pro::before { content: "+ "; color: var(--ok); font: 700 12px var(--mono); } .pc .con::before { content: "– "; color: var(--warn); font: 700 12px var(--mono); }
+.vote { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.key { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 8px; font: 500 12px var(--font); color: var(--text); cursor: pointer; background: linear-gradient(var(--key-a), var(--key-b)); box-shadow: var(--raise-sm); }
+.key.on { background: linear-gradient(var(--ivory-a), var(--ivory-b)); color: var(--ink); box-shadow: var(--raise-ivory); }
+.key.primary { background: linear-gradient(var(--accent-hi), var(--accent)); color: var(--on-accent); font-weight: 600; }
+textarea { width: 100%; min-height: 54px; resize: vertical; padding: 8px 10px; border: 0; border-radius: 8px; font: 400 13px var(--font); color: var(--text); background: var(--well); box-shadow: var(--sunk); }
+.summary { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.summary output { font: 400 12px var(--mono); color: var(--text-2); }
+dialog { border: 0; border-radius: 12px; padding: 18px; width: min(640px, 90vw); color: var(--text); background: linear-gradient(var(--card-a), var(--card-b)); box-shadow: var(--raise); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog pre { white-space: pre-wrap; font: 400 12px/1.5 var(--mono); padding: 12px; border-radius: 8px; background: var(--well); }
+@media (max-width: 900px) { .card { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sp { transition: none; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="caption">Blazebunny · campo dei conigli (prima scansione) · 8 dicembre 2026</div>
+    <h1>Cinque modi di essere <span>il pilota</span>, in sei pose</h1>
+    <p>Gli stessi sei momenti in ogni stile: seduto, salto con la scia, di fronte, pronto a partire con gli occhiali giù, braccia conserte con un orecchio piegato, addormentato con il fumo al posto del fuoco. L'occhiolino non c'è più. Sotto ogni foglio: le pose a 24, 32 e 48 px e un pezzo di campo che si muove come nell'app.</p>
+  </header>
+  <div class="list" id="list"></div>
+  <div class="summary">
+    <output id="status">Nessuna scelta ancora.</output>
+    <div style="display:flex;gap:8px"><button class="key" id="reset">Azzera</button><button class="key primary" id="export">Copia le mie scelte</button></div>
+  </div>
+</div>
+<dialog id="dlg"><div class="caption">Le tue scelte (copiate negli appunti: incollale in chat)</div><pre id="out"></pre><form method="dialog" style="text-align:right"><button class="key">Chiudi</button></form></dialog>
+<script>
+const STYLES = [
+ {id:"b-pixel24", title:"Pixel art 24×24", tag:"pixel · il più vicino all'app",
+  note:"Pixel duri, contorno d'inchiostro, fiamme a pixel sulle orecchie, fumo che sale dal coniglio addormentato. Il personaggio dell'icona, in versione gioco indie.",
+  pros:["Si legge benissimo a 24-32 px: è nato per stare piccolo","Ogni pixel può diventare un puntino: resta nella regola «i puntini solo per l'attività»","Le sei pose hanno tutte un carattere diverso (le braccia conserte spaccano)"],
+  cons:["Va ritrascritto a mano in una griglia (24×24 invece di 12×12): più puntini da disegnare a ogni fotogramma"]},
+ {id:"c-flatsticker", title:"Sticker piatti", tag:"flat · come l'icona piatta",
+  note:"Il pilota piatto con contorno, sciarpa, cicatrice e ghigno, in sei sticker. Il più fedele al personaggio dell'icona.",
+  pros:["Massima coerenza con l'icona: stesso coniglio, stessa sciarpa","Bellissimo anche fuori dal campo: stati vuoti, About, README"],
+  cons:["Sono immagini, non puntini: nel campo cambierebbe la lingua dell'animazione","Sotto i 32 px sciarpa e cicatrice diventano rumore"]},
+ {id:"e-clay3d", title:"Mini figure 3D", tag:"3D · come l'icona",
+  note:"Figurine d'argilla del personaggio dell'icona: orecchie che si scuriscono e bruciano, occhiali Ember, dentoni. Il più «cute ma cazzuto».",
+  pros:["Il campo diventerebbe una collezione di piccoli piloti: tenerissimo","Stessa resa dell'icona grande: l'app e il Dock parlano la stessa lingua"],
+  cons:["Immagini, non puntini, come gli sticker","Il più pesante da decodificare se ce ne sono tanti nel campo (da misurare)"]},
+ {id:"a-dots16", title:"Puntini LED fitti", tag:"puntini · retinatura",
+  note:"Codex non ha rispettato la griglia 16×16: ha fatto una retinatura fitta, quasi 40×40 puntini, da insegna LED. Molto bella da vicino.",
+  pros:["È la lingua dei puntini dell'app, spinta al massimo","Le fiamme e le lenti Ember brillano come LED"],
+  cons:["Nel campo vero i puntini sono da 5 pt: a quella misura il dettaglio sparisce","Andrebbe ridisegnata su una griglia vera, punto per punto"]},
+ {id:"d-monoline", title:"Linea sottile", tag:"linea · insegna al neon",
+  note:"Contorno avorio attorno a corpi neri, fiamme e lenti piene in Ember. Più insegna al neon che linea pura.",
+  pros:["Elegante, va d'accordo con le linee sottili dei grafici","Le fiamme spiccano tantissimo"],
+  cons:["I corpi neri si perdono nel pozzo scuro: in piccolo restano contorni e fiamme","Lo spessore della linea non è costante fra le pose"]},
+];
+const KEY = "bb-bunny-sprites-2026-12-08", state = JSON.parse(localStorage.getItem(KEY) || "{}");
+const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); render(); };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sprite(file, pose, px) {
+  const d = document.createElement("div"); d.className = "sp"; d.style.width = d.style.height = px + "px";
+  d.style.backgroundImage = `url(${file})`; setPose(d, pose); return d;
+}
+function setPose(d, pose) { const c = pose % 3, r = Math.floor(pose / 3); d.style.backgroundPosition = `${c * 50}% ${r * 100}%`; }
+const list = document.getElementById("list"), fields = [];
+STYLES.forEach((s, i) => {
+  const file = s.id + ".png";
+  const c = document.createElement("article"); c.className = "card"; c.id = s.id;
+  const left = document.createElement("div");
+  const img = new Image(); img.src = file; img.className = "sheet"; img.alt = s.title; left.append(img);
+  const sizes = document.createElement("div"); sizes.className = "sizes";
+  [24, 32, 48].forEach(px => sizes.append(sprite(file, 2, px)));
+  [0, 1, 3, 4, 5].forEach(p => sizes.append(sprite(file, p, 32)));
+  const lbl = document.createElement("span"); lbl.className = "caption"; lbl.textContent = "24 · 32 · 48 px"; lbl.style.marginLeft = "auto"; sizes.append(lbl);
+  const field = document.createElement("div"); field.className = "field";
+  for (let k = 0; k < 64; k++) { const d = sprite(file, Math.floor(Math.random() * 6), 32); if (Math.random() < .3) d.classList.add("off"); field.append(d); }
+  fields.push(field);
+  left.append(sizes, field);
+  const body = document.createElement("div");
+  body.innerHTML = `<h2><span class="n">${String(i + 1).padStart(2, "0")}</span>${s.title}</h2><span class="tag">${s.tag}</span>
+    <p class="note">${s.note}</p><ul class="pc">${s.pros.map(p => `<li class="pro">${p}</li>`).join("")}${s.cons.map(p => `<li class="con">${p}</li>`).join("")}</ul>
+    <div class="vote"><button class="key" data-v="fav">★ La preferita</button><button class="key" data-v="like">Mi piace</button><button class="key" data-v="mix">Da mescolare</button><button class="key" data-v="no">No</button></div>
+    <textarea placeholder="Un commento: quale posa, cosa cambiare…"></textarea>`;
+  body.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
+    const v = b.dataset.v, st = state[s.id] ||= {};
+    if (v === "fav") { const was = st.fav; Object.values(state).forEach(o => o.fav = false); st.fav = !was; if (st.fav) st.no = false; }
+    else { st[v] = !st[v]; if (v === "no" && st.no) st.fav = st.like = st.mix = false; if (v !== "no" && st[v]) st.no = false; }
+    save();
+  });
+  const ta = body.querySelector("textarea"); ta.value = (state[s.id] || {}).note || "";
+  ta.oninput = () => { (state[s.id] ||= {}).note = ta.value; localStorage.setItem(KEY, JSON.stringify(state)); render(); };
+  c.append(left, body); list.append(c);
+});
+if (!reduce) setInterval(() => fields.forEach(f => {
+  for (let k = 0; k < 3; k++) { const d = f.children[Math.floor(Math.random() * f.children.length)];
+    if (d.classList.contains("off")) { setPose(d, Math.floor(Math.random() * 6)); d.classList.remove("off"); }
+    else if (Math.random() < .5) d.classList.add("off"); else setPose(d, Math.floor(Math.random() * 6)); }
+}), 450);
+function render() {
+  STYLES.forEach(s => { const st = state[s.id] || {}, c = document.getElementById(s.id);
+    c.classList.toggle("fav", !!st.fav); c.classList.toggle("out", !!st.no);
+    c.querySelectorAll("[data-v]").forEach(b => b.classList.toggle("on", !!st[b.dataset.v])); });
+  const fav = STYLES.find(s => state[s.id]?.fav);
+  document.getElementById("status").textContent = fav ? `Preferita: ${fav.title}` : "Nessuna scelta ancora.";
+}
+document.getElementById("export").onclick = async () => {
+  const lines = ["Conigli della scansione, scelte del 8/12/2026:"];
+  STYLES.forEach((s, i) => { const st = state[s.id] || {}, m = [st.fav && "PREFERITA", st.like && "mi piace", st.mix && "da mescolare", st.no && "no"].filter(Boolean);
+    if (m.length || st.note) lines.push(`${String(i + 1).padStart(2, "0")} ${s.title} [${s.id}]: ${m.join(", ") || "—"}${st.note ? ` — «${st.note.trim()}»` : ""}`); });
+  const t = lines.join("\n"); document.getElementById("out").textContent = t;
+  try { await navigator.clipboard.writeText(t); } catch (e) {} document.getElementById("dlg").showModal();
+};
+document.getElementById("reset").onclick = () => { if (confirm("Azzero voti e commenti?")) { Object.keys(state).forEach(k => delete state[k]); save(); location.reload(); } };
+render();
+</script>
+</body>
+</html>

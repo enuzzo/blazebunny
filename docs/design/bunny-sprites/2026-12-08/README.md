@@ -20,3 +20,11 @@ Open `index.html` through the local server (`.claude/launch.json`, "design-pages
 sheet, the poses at 24/32/48 px and a moving field, and to vote.
 
 Choice: pending (owner).
+
+## Round 2: dark faces (2026-12-08)
+
+The owner liked all five styles but not the light ivory face of the first three (dots, pixel, flat sticker):
+with an outline, a dark face reads better (as in `d-monoline`). The three were drawn again from the same
+pilot reference, with the body and face in graphite `#2A2B30` and only the outline and features in ivory:
+`a-dots16-dark`, `b-pixel24-dark`, `c-flatsticker-dark` (prompts in `prompts/`). All three kept the brief;
+in `c-flatsticker-dark` pose 3 is the head only. Choice still pending.

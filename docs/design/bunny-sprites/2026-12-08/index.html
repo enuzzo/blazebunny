@@ -58,7 +58,7 @@ dialog pre { white-space: pre-wrap; font: 400 12px/1.5 var(--mono); padding: 12p
 <div class="shell">
   <header>
     <div class="caption">Blazebunny · campo dei conigli (prima scansione) · 8 dicembre 2026</div>
-    <h1>Cinque modi di essere <span>il pilota</span>, in sei pose</h1>
+    <h1>Otto modi di essere <span>il pilota</span>, in sei pose</h1>
     <p>Gli stessi sei momenti in ogni stile: seduto, salto con la scia, di fronte, pronto a partire con gli occhiali giù, braccia conserte con un orecchio piegato, addormentato con il fumo al posto del fuoco. L'occhiolino non c'è più. Sotto ogni foglio: le pose a 24, 32 e 48 px e un pezzo di campo che si muove come nell'app.</p>
   </header>
   <div class="list" id="list"></div>
@@ -70,6 +70,18 @@ dialog pre { white-space: pre-wrap; font: 400 12px/1.5 var(--mono); padding: 12p
 <dialog id="dlg"><div class="caption">Le tue scelte (copiate negli appunti: incollale in chat)</div><pre id="out"></pre><form method="dialog" style="text-align:right"><button class="key">Chiudi</button></form></dialog>
 <script>
 const STYLES = [
+ {id:"b-pixel24-dark", title:"Pixel art, volto scuro", tag:"nuovo · pixel · contorno avorio",
+  note:"Lo stesso pixel art, ma il coniglio è grafite con un contorno avorio di un pixel: solo il bordo, gli occhi, i dentoni e le fiamme si accendono.",
+  pros:["La silhouette si legge benissimo anche a 24 px","Si trascrive in puntini quasi pari pari: il contorno acceso, il corpo spento","Le braccia conserte e il salto con la scia restano i più forti"],
+  cons:["Il corpo grafite è vicino al fondo: in piccolo conta tutto il contorno"]},
+ {id:"a-dots16-dark", title:"Puntini LED, volto scuro", tag:"nuovo · puntini · il più «app»",
+  note:"Insegna LED: si accendono solo i puntini del contorno e dei tratti, il corpo è fatto di puntini grafite appena accesi. È già la lingua del campo.",
+  pros:["È esattamente come funzionano i puntini dell'app: acceso o spento","Le fiamme Ember brillano come LED veri","Il fumo del coniglio addormentato è bellissimo"],
+  cons:["Codex ha di nuovo infittito la griglia (circa 40 puntini per lato): va ridisegnata alla misura del campo","Molto dettaglio sul volto: a 5 pt per puntino va semplificato"]},
+ {id:"c-flatsticker-dark", title:"Sticker, volto scuro", tag:"nuovo · flat · bordo da sticker",
+  note:"Sticker grafite con il bordo avorio spesso, come un adesivo ritagliato. Il più pulito dei tre.",
+  pros:["Contorno spesso e costante: regge bene in piccolo","Fiamme e lenti Ember piene, molto riconoscibili"],
+  cons:["La posa 3 (di fronte) è solo la testa, senza corpo","Sono immagini, non puntini: nel campo cambierebbe la lingua"]},
  {id:"b-pixel24", title:"Pixel art 24×24", tag:"pixel · il più vicino all'app",
   note:"Pixel duri, contorno d'inchiostro, fiamme a pixel sulle orecchie, fumo che sale dal coniglio addormentato. Il personaggio dell'icona, in versione gioco indie.",
   pros:["Si legge benissimo a 24-32 px: è nato per stare piccolo","Ogni pixel può diventare un puntino: resta nella regola «i puntini solo per l'attività»","Le sei pose hanno tutte un carattere diverso (le braccia conserte spaccano)"],

@@ -2,8 +2,13 @@
 # Builds build/Blazebunny.app from the SwiftPM release binary, ad-hoc signed.
 set -eu
 cd "$(dirname "$0")/.."
-swift build -c release --product Blazebunny
-BIN="$(swift build -c release --show-bin-path)/Blazebunny"
+# BB_UNIVERSAL=1 builds one binary for Apple silicon and Intel (arm64 + x86_64).
+ARCHS=""
+[ "${BB_UNIVERSAL:-0}" = 1 ] && ARCHS="--arch arm64 --arch x86_64"
+# shellcheck disable=SC2086
+swift build -c release $ARCHS --product Blazebunny
+# shellcheck disable=SC2086
+BIN="$(swift build -c release $ARCHS --show-bin-path)/Blazebunny"
 APP=build/Blazebunny.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

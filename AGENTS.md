@@ -21,6 +21,9 @@ Current plan: `docs/superpowers/plans/2026-11-16-blazebunny-m1.md`.
 - `Tests/BlazebunnyTests` — the app's own logic that is not UI (grid snapshots, thumbnail loader,
   the model's ghost lifecycle).
 - `scripts/build-app.sh` — assembles and ad-hoc signs `build/Blazebunny.app`.
+- `scripts/make-icon.swift` — builds `Resources/AppIcon.icns` from the two masters in `Resources/Icon/`
+  (large from 128 pt up, small for 16 and 32 pt). The masters were generated with Codex; the proposals
+  and the reasons for the choice are in `docs/design/icon-proposals/2026-12-08/README.md`.
 
 ## Rules
 
@@ -93,6 +96,7 @@ swift test
 swift run -c release bbbench <folder> [--io N] [--no-thumbs] [--limit N]
 swift run -c release bbscopebench [--count N] [--extra] [--placeholders] [--reuse <dir>]
 scripts/build-app.sh && open build/Blazebunny.app
+swift scripts/make-icon.swift Resources/Icon/AppIcon-large.png Resources/Icon/AppIcon-small.png
 # Timings of the running app (generated demo folders only, never a real library):
 BB_PERF_LOG=/tmp/bb.log build/Blazebunny.app/Contents/MacOS/Blazebunny --open <folder> --ghost [--bench]
 ```

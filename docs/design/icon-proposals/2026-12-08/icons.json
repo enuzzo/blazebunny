@@ -1,0 +1,261 @@
+[
+ {
+  "id": "r2-b-pilot3d-iconic",
+  "title": "Pilota, testa da icona",
+  "tag": "3D · semplificato",
+  "note": "Solo la testa, di fronte, volumi puliti e pelo quasi liscio. Orecchie che diventano nere verso l'alto e bruciano in cima, il morso dentro la fiamma destra, occhiali Ember, dentoni.",
+  "pros": [
+   "Il 3D che regge meglio in piccolo: silhouette chiara, pochi dettagli",
+   "Prende le orecchie nere in fiamme che chiedevi e le mette sul pilota"
+  ],
+  "cons": [
+   "Le punte delle fiamme toccano il bordo alto: la maschera le taglia un filo",
+   "Il ciuffo e le guance pelose aggiungono rumore a 32 px"
+  ],
+  "round": 2,
+  "file": "r2-b-pilot3d-iconic.png"
+ },
+ {
+  "id": "r2-a-pilot3d-blaze",
+  "title": "Pilota, più cattivo",
+  "tag": "3D · massimo badass",
+  "note": "Il pilota del primo giro spinto al massimo: cicatrice sul sopracciglio, dentone scheggiato, fuoco riflesso nelle lenti, orecchie che bruciano per un terzo, sciarpa che finisce in fiammella.",
+  "pros": [
+   "Il più cazzuto di tutti, e ancora tenero (occhioni, dentoni)",
+   "Le lenti con il fuoco dentro sono un dettaglio fancy bellissimo per l'App Store"
+  ],
+  "cons": [
+   "Fiamme realistiche con un po' di bagliore: fuori dalla regola «niente glow» dell'app",
+   "Ricchissimo: sotto i 64 px diventa una macchia arancio e crema"
+  ],
+  "round": 2,
+  "file": "r2-a-pilot3d-blaze.png"
+ },
+ {
+  "id": "r2-c-pilot3d-dash",
+  "title": "Pilota in corsa",
+  "tag": "3D · velocità",
+  "note": "Tre quarti, il pilota si sporge in avanti, orecchie piegate dal vento che bruciano, scintille e sciarpa al vento. La velocità del «Salto» ma compatta nel quadrato.",
+  "pros": [
+   "Racconta «blaze» e «veloce» insieme, senza diventare orizzontale",
+   "Lo sguardo puntato su di te ha un carisma enorme"
+  ],
+  "cons": [
+   "Asimmetrico: nel Dock pende verso destra",
+   "Stesso bagliore delle fiamme del «più cattivo»"
+  ],
+  "round": 2,
+  "file": "r2-c-pilot3d-dash.png"
+ },
+ {
+  "id": "r2-e-flat-pilot",
+  "title": "Pilota piatto",
+  "tag": "flat · adesivo",
+  "note": "Lo stesso personaggio in vettoriale con contorno: cicatrice a X, occhiali Ember, dentoni, sciarpa, fiamme piatte in cima alle orecchie con il morso a destra.",
+  "pros": [
+   "La coppia perfetta del 3D: stesso personaggio, si legge benissimo piccolo",
+   "Funziona anche come adesivo, splash, README, sito"
+  ],
+  "cons": [
+   "La cicatrice è marroncina, fuori palette: in finale va in inchiostro",
+   "Il contorno spesso lo rende più «mascotte da squadra» che icona Mac"
+  ],
+  "round": 2,
+  "file": "r2-e-flat-pilot.png"
+ },
+ {
+  "id": "r2-f-ivorykey-pilot",
+  "title": "Tasto avorio con il pilota",
+  "tag": "tattile · design system",
+  "note": "Il tasto avorio che ti piaceva, con il pilota inciso al posto del coniglio che ammicca: occhi aperti e cattivi, dentone, occhiali e fiamme intarsiate in Ember, morso nell'orecchio.",
+  "pros": [
+   "Niente occhiolino, e il tasto ora riempie l'icona (niente cornice doppia)",
+   "Il più coerente con Tactile: si capisce che è l'icona di questa app"
+  ],
+  "cons": [
+   "Le fiamme sono uscite ai lati delle orecchie, non in cima",
+   "L'avorio pieno è molto chiaro nel Dock scuro"
+  ],
+  "round": 2,
+  "file": "r2-f-ivorykey-pilot.png"
+ },
+ {
+  "id": "r2-d2-flat-emberears",
+  "round": 2,
+  "file": "r2-d2-flat-emberears.png",
+  "title": "Orecchie nere in fiamme",
+  "tag": "flat · logo",
+  "note": "Le orecchie di fuoco rifatte come chiedevi: orecchie nere alte con una striscia avorio dentro, solo la punta che brucia, un morso netto nell'orecchio destro (più un morsetto nella fiamma), occhiali Ember, dentoni, niente occhiolino. Le orecchie sembrano due fiammiferi accesi.",
+  "pros": [
+   "Il segno più semplice del secondo giro: si legge a 16 px",
+   "Orecchie nere e infiammate in alto, il morso si vede subito",
+   "Lo stesso personaggio del pilota 3D: possono fare coppia"
+  ],
+  "cons": [
+   "Il passaggio fra nero e fiamma è una linea dritta: in finale va resa più viva",
+   "La faccia è più buffa che cattiva",
+   "Primo tentativo scartato: il nero spariva sul grafite e il morso non si vedeva"
+  ]
+ },
+ {
+  "id": "01b-dotmatrix",
+  "title": "Dot matrix",
+  "tag": "essenziale · i puntini dell'app",
+  "note": "Il coniglio fatto con gli stessi puntini del campo dei conigli e del pannello di attività: punte delle orecchie in Ember, come braci. Una mappa 16×16 disegnata da me, punto per punto.",
+  "pros": [
+   "È l'app: stessa lingua dei puntini che già vedi durante la scansione",
+   "Si legge a 16 px perché è già una griglia"
+  ],
+  "cons": [
+   "Il più freddo dei dieci: il carattere sta tutto nell'occhiolino",
+   "Codex segue la mappa ma la faccia resta larga: la versione vera si disegna in codice, punto per punto"
+  ],
+  "file": "01b-dotmatrix.png",
+  "round": 1
+ },
+ {
+  "id": "02-pixel8bit",
+  "title": "Pixel 8-bit",
+  "tag": "pixel · retro",
+  "note": "Pixel art a blocchi duri, mezzo occhio socchiuso e sorrisetto storto, le orecchie che prendono fuoco per la velocità. Sfondo con un retino a scacchi appena visibile.",
+  "pros": [
+   "Il più simpatico e sfrontato fra i pixel",
+   "Le fiamme sulle orecchie dicono «blaze» senza parole"
+  ],
+  "cons": [
+   "Il retino a scacchi ricorda lo sfondo trasparente di Photoshop: in finale va tolto",
+   "Manca la tacca nell'orecchio"
+  ],
+  "file": "02-pixel8bit.png",
+  "round": 1
+ },
+ {
+  "id": "04-thumbgrid",
+  "title": "Mosaico di miniature",
+  "tag": "concettuale · l'idea della spec",
+  "note": "L'idea scritta nella spec: un coniglio fatto di miniature che bruciano. Le tessere in punta alle orecchie diventano Ember e volano via come scintille.",
+  "pros": [
+   "Racconta cosa fa l'app (una griglia di immagini, velocissima)",
+   "Silhouette forte, si riconosce anche a 32 px"
+  ],
+  "cons": [
+   "Le tessere ai bordi sono tagliate storte e la faccia è un po' pasticciata",
+   "A 16 px diventa un blob grigio"
+  ],
+  "file": "04-thumbgrid.png",
+  "round": 1
+ },
+ {
+  "id": "03-ivorykey",
+  "title": "Tasto avorio",
+  "tag": "tattile · design system",
+  "note": "Il tasto avorio dell'interfaccia (quello che segna la selezione) diventa l'icona: il coniglio è inciso nella plastica, con l'occhio Ember che fa l'occhiolino e la tacca nell'orecchio.",
+  "pros": [
+   "Il più coerente con Tactile: è letteralmente un tasto dell'app",
+   "Pulito, da Mac di fascia alta, regge benissimo piccolo"
+  ],
+  "cons": [
+   "Il tasto dentro il riquadro grafite fa una cornice doppia: si può allargare il tasto a tutta icona",
+   "Più carino che cazzuto"
+  ],
+  "file": "03-ivorykey.png",
+  "round": 1
+ },
+ {
+  "id": "08-emberears",
+  "title": "Orecchie di fuoco",
+  "tag": "logo · il più iconico",
+  "note": "Le orecchie SONO fiamme, da Ember a Ember chiaro; la testa è un fagottino avorio con sguardo cattivo e mezzo sorriso. La tacca è nella fiamma destra.",
+  "pros": [
+   "Il marchio più forte: tre forme, si legge a 16 px",
+   "Tenero (la testa a goccia) e cazzuto (gli occhi) nello stesso momento",
+   "Funziona anche come favicon, adesivo, splash"
+  ],
+  "cons": [
+   "La sfumatura fra orecchio e testa è morbida: in finale va resa netta",
+   "Molto arancione: l'Ember qui non è più «un accento solo»"
+  ],
+  "file": "08-emberears.png",
+  "round": 1
+ },
+ {
+  "id": "05-speedhop",
+  "title": "Salto a tutta velocità",
+  "tag": "grafico · mascotte sportiva",
+  "note": "Il coniglio di profilo in pieno balzo, sguardo deciso, scia di fiamme Ember dietro. Stile da mascotte di una squadra.",
+  "pros": [
+   "Dice «veloce» meglio di tutti",
+   "Grinta vera, la tacca nell'orecchio c'è"
+  ],
+  "cons": [
+   "Orizzontale in un quadrato: a 16 px resta una macchia",
+   "Le fiamme escono dal margine e la maschera le taglierà"
+  ],
+  "file": "05-speedhop.png",
+  "round": 1
+ },
+ {
+  "id": "06-enamelpin",
+  "title": "Spilla smaltata",
+  "tag": "grafico · tenero e cazzuto",
+  "note": "Una spilla di smalto: guance tonde, sopracciglio alzato, cerotto sulla guancia, cresta di fuoco fra le orecchie e la tacca. Il personaggio più riuscito.",
+  "pros": [
+   "È esattamente «cute ma cazzuto»",
+   "Grande carattere, colori Tactile perfetti, si legge benissimo"
+  ],
+  "cons": [
+   "Il feltro di sfondo è fotografico: per l'icona vera meglio grafite liscia",
+   "Il bordo metallico lucido è al limite della regola «niente lucido»"
+  ],
+  "file": "06-enamelpin.png",
+  "round": 1
+ },
+ {
+  "id": "10-stackpeek",
+  "title": "Spunta dall'archivio",
+  "tag": "illustrato · narrativo",
+  "note": "Il coniglio spunta da un mazzetto di stampe, artigli sul bordo, sguardo da monello; l'angolo della prima foto si arriccia e prende fuoco. Carta e cartone, rilievi Tactile.",
+  "pros": [
+   "Racconta l'app in una scena: un archivio e qualcuno che ci corre dentro",
+   "Il più caldo e «artigianale», materiale cartaceo bello"
+  ],
+  "cons": [
+   "A 32 px domina il rettangolo bianco della stampa e il coniglio sparisce",
+   "Troppo chiaro per stare accanto alle altre icone scure"
+  ],
+  "file": "10-stackpeek.png",
+  "round": 1
+ },
+ {
+  "id": "07-goggles",
+  "title": "Pilota con occhiali",
+  "tag": "3D · personaggio",
+  "note": "Busto in 3D morbido: occhiali da corsa con lenti Ember sulla fronte, sciarpa grafite al vento, dentoni e ghigno storto, fiammelle dietro le orecchie.",
+  "pros": [
+   "Il più espressivo: i dentoni lo rendono tenerissimo e il ghigno lo rende pericoloso",
+   "Racconta la velocità con un oggetto (gli occhiali), non con un effetto"
+  ],
+  "cons": [
+   "Pelo e dettagli si perdono sotto i 64 px",
+   "Più illustrazione da mascotte che icona da Mac"
+  ],
+  "file": "07-goggles.png",
+  "round": 1
+ },
+ {
+  "id": "09-vinyltoy",
+  "title": "Toy in vinile",
+  "tag": "3D · designer toy",
+  "note": "Un vinyl toy grafite seduto sul tasto avorio: orecchie foderate di Ember, sneakers Ember, cicatrice sull'occhio e sguardo annoiato da duro.",
+  "pros": [
+   "Il più «cazzuto» e collezionabile, con un'identità tutta sua",
+   "Il tasto avorio come piedistallo lega il personaggio all'interfaccia"
+  ],
+  "cons": [
+   "Figura alta e stretta: a 16 px restano due orecchie",
+   "Coniglio scuro su fondo scuro: contrasto basso nel Dock scuro"
+  ],
+  "file": "09-vinyltoy.png",
+  "round": 1
+ }
+]

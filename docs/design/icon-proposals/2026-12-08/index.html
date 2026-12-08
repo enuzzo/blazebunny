@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Blazebunny — proposte di icona</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "Space Grotesk"; src: url("../../../../Resources/Fonts/SpaceGrotesk%5Bwght%5D.ttf"); font-weight: 300 700; }
+@font-face { font-family: "Space Mono"; src: url("../../../../Resources/Fonts/SpaceMono-Regular.ttf"); }
+@font-face { font-family: "Space Mono"; src: url("../../../../Resources/Fonts/SpaceMono-Bold.ttf"); font-weight: 700; }
+:root {
+  --page: #050608; --shell-a: #232427; --shell-b: #191a1d; --well: #0a0b0d;
+  --card-a: #25262a; --card-b: #1d1e21; --key-a: #1f2023; --key-b: #18191c;
+  --line: rgba(255,255,255,.07); --text: #eef0f5; --text-2: #9399a6; --deco: #5d626d;
+  --ivory-a: #f6f1e7; --ivory-b: #d8d1c2; --ink: #17161a; --ink-2: #5e5a52;
+  --accent: #f26a21; --accent-hi: #ff8c4a; --on-accent: #1c0a00; --accent-text: #ff9d62;
+  --ok: #8ed6a0; --warn: #f57361;
+  --raise: inset 0 1px 0 rgba(255,255,255,.08), 0 1px 0 rgba(0,0,0,.65), 0 8px 16px -8px rgba(0,0,0,.6);
+  --raise-sm: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(0,0,0,.6), 0 4px 8px -4px rgba(0,0,0,.55);
+  --raise-ivory: inset 0 1px 0 rgba(255,255,255,.85), 0 1px 0 rgba(0,0,0,.7), 0 6px 12px -4px rgba(0,0,0,.6);
+  --sunk: inset 0 2px 4px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.035), 0 1px 0 rgba(255,255,255,.04);
+  --spring: cubic-bezier(.34, 1.45, .64, 1);
+  --font: "Space Grotesk", -apple-system, system-ui, sans-serif;
+  --mono: "Space Mono", ui-monospace, "SF Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; padding: 28px; font: 400 14px/1.45 var(--font); color: var(--text); }
+.shell { max-width: 1240px; margin: 0 auto; padding: 22px; border-radius: 14px;
+  background: linear-gradient(var(--shell-a), var(--shell-b)); box-shadow: var(--raise); }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 4px 6px 20px; }
+h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+h1 span { color: var(--accent-text); }
+header p { margin: 4px 0 0; color: var(--text-2); max-width: 640px; }
+.caption { font: 700 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.scale { display: flex; align-items: center; gap: 10px; margin: 0 6px 16px; color: var(--text-2); font-size: 12px; }
+.scale .bar { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--deco), var(--accent)); opacity: .7; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.key { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px;
+  border-radius: 8px; font: 500 12px var(--font); color: var(--text); cursor: pointer;
+  background: linear-gradient(var(--key-a), var(--key-b)); box-shadow: var(--raise-sm); transition: transform .12s; }
+.key:active { transform: translateY(1px); box-shadow: var(--sunk); }
+.key.on { background: linear-gradient(var(--ivory-a), var(--ivory-b)); color: var(--ink); box-shadow: var(--raise-ivory); }
+.key.primary { background: linear-gradient(var(--accent-hi), var(--accent)); color: var(--on-accent); font-weight: 600; }
+.well { padding: 18px; border-radius: 12px; background: var(--well); box-shadow: var(--sunk); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 18px; }
+.card { display: grid; grid-template-columns: 220px 1fr; gap: 18px; padding: 16px; border-radius: 12px;
+  background: linear-gradient(var(--card-a), var(--card-b)); box-shadow: var(--raise); position: relative;
+  transition: box-shadow .2s; }
+.card.fav { box-shadow: var(--raise), 0 0 0 2px var(--accent); }
+.card.out { opacity: .45; }
+.stage { display: flex; flex-direction: column; gap: 12px; }
+.big { width: 220px; height: 220px; display: grid; place-items: center; border-radius: 12px; box-shadow: var(--sunk);
+  background: var(--desk, #2b2d33); transition: background .25s; }
+.icon { position: relative; overflow: hidden; border-radius: 22.4%;
+  box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 6px 14px rgba(0,0,0,.45), 0 0 0 .5px rgba(0,0,0,.5); }
+.icon img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.icon.pending { display: grid; place-items: center; background: repeating-linear-gradient(45deg, #1a1b1e 0 6px, #16171a 6px 12px); }
+.icon.pending::after { content: "in scatto…"; font: 700 10px var(--mono); color: var(--deco); text-transform: uppercase; letter-spacing: .08em; }
+.big .icon { width: 168px; height: 168px; }
+.sizes { display: flex; align-items: flex-end; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--desk, #2b2d33); box-shadow: var(--sunk); }
+.sizes .icon { box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+.sizes .s64 { width: 64px; height: 64px; } .sizes .s32 { width: 32px; height: 32px; } .sizes .s16 { width: 16px; height: 16px; border-radius: 4px; }
+.sizes .lbl { font: 400 10px var(--mono); color: var(--text-2); margin-left: auto; align-self: center; }
+.round { grid-column: 1 / -1; margin: 6px 2px 0; font-size: 15px; font-weight: 600; }
+.round span { margin-left: 8px; font-weight: 400; font-size: 12px; color: var(--text-2); }
+.round + .card, .card + .round { }
+.body h2 { margin: 0; font-size: 17px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; }
+.body h2 .n { font: 700 12px var(--mono); color: var(--accent-text); }
+.tag { display: inline-block; margin: 4px 0 10px; padding: 2px 8px; border-radius: 6px; font: 700 10px var(--mono);
+  letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); background: var(--well); box-shadow: var(--sunk); }
+.note { margin: 0 0 8px; color: var(--text); }
+.pc { display: grid; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 13px; color: var(--text-2); }
+.pc li::before { font: 700 12px var(--mono); margin-right: 6px; }
+.pc .pro::before { content: "+"; color: var(--ok); }
+.pc .con::before { content: "–"; color: var(--warn); }
+.vote { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+textarea { width: 100%; min-height: 54px; resize: vertical; padding: 8px 10px; border: 0; border-radius: 8px;
+  font: 400 13px var(--font); color: var(--text); background: var(--well); box-shadow: var(--sunk); }
+textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dock { display: flex; justify-content: center; gap: 10px; margin: 18px auto 0; padding: 10px 14px; width: fit-content; border-radius: 18px;
+  background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18); }
+.dock .icon { width: 56px; height: 56px; cursor: pointer; transition: transform .2s var(--spring); }
+.dock .icon:hover { transform: translateY(-6px) scale(1.12); }
+.dockwrap { margin-top: 18px; padding: 22px 18px 18px; border-radius: 12px; background: var(--desk, #2b2d33); box-shadow: var(--sunk); transition: background .25s; }
+.summary { margin-top: 18px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.summary output { font: 400 12px var(--mono); color: var(--text-2); }
+dialog { border: 0; border-radius: 12px; padding: 18px; width: min(640px, 90vw); color: var(--text);
+  background: linear-gradient(var(--card-a), var(--card-b)); box-shadow: var(--raise); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog pre { white-space: pre-wrap; font: 400 12px/1.5 var(--mono); padding: 12px; border-radius: 8px; background: var(--well); box-shadow: var(--sunk); max-height: 50vh; overflow: auto; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div>
+      <div class="caption">Blazebunny · icona dell'app · 8 dicembre 2026</div>
+      <h1>Sedici conigli, <span>uno solo</span> va nel Dock</h1>
+      <p>Generati da Codex nella palette Tactile (grafite, avorio, un solo Ember). Il coniglio è sempre lo stesso personaggio: tenero ma tosto, con una tacca nell'orecchio da gatto di strada. La maschera arrotondata di macOS la mette la pagina: le immagini sono quadrate.</p>
+    </div>
+    <div class="controls" role="group" aria-label="Sfondo della scrivania">
+      <span class="caption" style="align-self:center">Scrivania</span>
+      <button class="key on" data-desk="#2b2d33">Scura</button>
+      <button class="key" data-desk="#d9dbe0">Chiara</button>
+      <button class="key" data-desk="linear-gradient(135deg,#3a4a6b,#8a5a6e 60%,#d29a6a)">Wallpaper</button>
+    </div>
+  </header>
+  <div class="scale"><span>essenziale, pixel</span><div class="bar"></div><span>grafico, ricco</span></div>
+  <div class="well">
+    <div class="grid" id="grid"></div>
+    <div class="dockwrap"><div class="caption" style="text-align:center">Nel Dock: secondo giro e il pilota del primo (passa sopra)</div><div class="dock" id="dock"></div></div>
+  </div>
+  <div class="summary">
+    <output id="status">Nessuna scelta ancora.</output>
+    <div class="controls">
+      <button class="key" id="reset">Azzera</button>
+      <button class="key primary" id="export">Copia le mie scelte</button>
+    </div>
+  </div>
+</div>
+<dialog id="dlg"><div class="caption">Le tue scelte (copiate negli appunti: incollale in chat)</div><pre id="out"></pre><form method="dialog" style="text-align:right"><button class="key">Chiudi</button></form></dialog>
+<script>
+const ICONS = /*ICONS*/[{"id": "r2-b-pilot3d-iconic", "title": "Pilota, testa da icona", "tag": "3D · semplificato", "note": "Solo la testa, di fronte, volumi puliti e pelo quasi liscio. Orecchie che diventano nere verso l'alto e bruciano in cima, il morso dentro la fiamma destra, occhiali Ember, dentoni.", "pros": ["Il 3D che regge meglio in piccolo: silhouette chiara, pochi dettagli", "Prende le orecchie nere in fiamme che chiedevi e le mette sul pilota"], "cons": ["Le punte delle fiamme toccano il bordo alto: la maschera le taglia un filo", "Il ciuffo e le guance pelose aggiungono rumore a 32 px"], "round": 2, "file": "r2-b-pilot3d-iconic.png"}, {"id": "r2-a-pilot3d-blaze", "title": "Pilota, più cattivo", "tag": "3D · massimo badass", "note": "Il pilota del primo giro spinto al massimo: cicatrice sul sopracciglio, dentone scheggiato, fuoco riflesso nelle lenti, orecchie che bruciano per un terzo, sciarpa che finisce in fiammella.", "pros": ["Il più cazzuto di tutti, e ancora tenero (occhioni, dentoni)", "Le lenti con il fuoco dentro sono un dettaglio fancy bellissimo per l'App Store"], "cons": ["Fiamme realistiche con un po' di bagliore: fuori dalla regola «niente glow» dell'app", "Ricchissimo: sotto i 64 px diventa una macchia arancio e crema"], "round": 2, "file": "r2-a-pilot3d-blaze.png"}, {"id": "r2-c-pilot3d-dash", "title": "Pilota in corsa", "tag": "3D · velocità", "note": "Tre quarti, il pilota si sporge in avanti, orecchie piegate dal vento che bruciano, scintille e sciarpa al vento. La velocità del «Salto» ma compatta nel quadrato.", "pros": ["Racconta «blaze» e «veloce» insieme, senza diventare orizzontale", "Lo sguardo puntato su di te ha un carisma enorme"], "cons": ["Asimmetrico: nel Dock pende verso destra", "Stesso bagliore delle fiamme del «più cattivo»"], "round": 2, "file": "r2-c-pilot3d-dash.png"}, {"id": "r2-e-flat-pilot", "title": "Pilota piatto", "tag": "flat · adesivo", "note": "Lo stesso personaggio in vettoriale con contorno: cicatrice a X, occhiali Ember, dentoni, sciarpa, fiamme piatte in cima alle orecchie con il morso a destra.", "pros": ["La coppia perfetta del 3D: stesso personaggio, si legge benissimo piccolo", "Funziona anche come adesivo, splash, README, sito"], "cons": ["La cicatrice è marroncina, fuori palette: in finale va in inchiostro", "Il contorno spesso lo rende più «mascotte da squadra» che icona Mac"], "round": 2, "file": "r2-e-flat-pilot.png"}, {"id": "r2-f-ivorykey-pilot", "title": "Tasto avorio con il pilota", "tag": "tattile · design system", "note": "Il tasto avorio che ti piaceva, con il pilota inciso al posto del coniglio che ammicca: occhi aperti e cattivi, dentone, occhiali e fiamme intarsiate in Ember, morso nell'orecchio.", "pros": ["Niente occhiolino, e il tasto ora riempie l'icona (niente cornice doppia)", "Il più coerente con Tactile: si capisce che è l'icona di questa app"], "cons": ["Le fiamme sono uscite ai lati delle orecchie, non in cima", "L'avorio pieno è molto chiaro nel Dock scuro"], "round": 2, "file": "r2-f-ivorykey-pilot.png"}, {"id": "r2-d2-flat-emberears", "round": 2, "file": "r2-d2-flat-emberears.png", "title": "Orecchie nere in fiamme", "tag": "flat · logo", "note": "Le orecchie di fuoco rifatte come chiedevi: orecchie nere alte con una striscia avorio dentro, solo la punta che brucia, un morso netto nell'orecchio destro (più un morsetto nella fiamma), occhiali Ember, dentoni, niente occhiolino. Le orecchie sembrano due fiammiferi accesi.", "pros": ["Il segno più semplice del secondo giro: si legge a 16 px", "Orecchie nere e infiammate in alto, il morso si vede subito", "Lo stesso personaggio del pilota 3D: possono fare coppia"], "cons": ["Il passaggio fra nero e fiamma è una linea dritta: in finale va resa più viva", "La faccia è più buffa che cattiva", "Primo tentativo scartato: il nero spariva sul grafite e il morso non si vedeva"]}, {"id": "01b-dotmatrix", "title": "Dot matrix", "tag": "essenziale · i puntini dell'app", "note": "Il coniglio fatto con gli stessi puntini del campo dei conigli e del pannello di attività: punte delle orecchie in Ember, come braci. Una mappa 16×16 disegnata da me, punto per punto.", "pros": ["È l'app: stessa lingua dei puntini che già vedi durante la scansione", "Si legge a 16 px perché è già una griglia"], "cons": ["Il più freddo dei dieci: il carattere sta tutto nell'occhiolino", "Codex segue la mappa ma la faccia resta larga: la versione vera si disegna in codice, punto per punto"], "file": "01b-dotmatrix.png", "round": 1}, {"id": "02-pixel8bit", "title": "Pixel 8-bit", "tag": "pixel · retro", "note": "Pixel art a blocchi duri, mezzo occhio socchiuso e sorrisetto storto, le orecchie che prendono fuoco per la velocità. Sfondo con un retino a scacchi appena visibile.", "pros": ["Il più simpatico e sfrontato fra i pixel", "Le fiamme sulle orecchie dicono «blaze» senza parole"], "cons": ["Il retino a scacchi ricorda lo sfondo trasparente di Photoshop: in finale va tolto", "Manca la tacca nell'orecchio"], "file": "02-pixel8bit.png", "round": 1}, {"id": "04-thumbgrid", "title": "Mosaico di miniature", "tag": "concettuale · l'idea della spec", "note": "L'idea scritta nella spec: un coniglio fatto di miniature che bruciano. Le tessere in punta alle orecchie diventano Ember e volano via come scintille.", "pros": ["Racconta cosa fa l'app (una griglia di immagini, velocissima)", "Silhouette forte, si riconosce anche a 32 px"], "cons": ["Le tessere ai bordi sono tagliate storte e la faccia è un po' pasticciata", "A 16 px diventa un blob grigio"], "file": "04-thumbgrid.png", "round": 1}, {"id": "03-ivorykey", "title": "Tasto avorio", "tag": "tattile · design system", "note": "Il tasto avorio dell'interfaccia (quello che segna la selezione) diventa l'icona: il coniglio è inciso nella plastica, con l'occhio Ember che fa l'occhiolino e la tacca nell'orecchio.", "pros": ["Il più coerente con Tactile: è letteralmente un tasto dell'app", "Pulito, da Mac di fascia alta, regge benissimo piccolo"], "cons": ["Il tasto dentro il riquadro grafite fa una cornice doppia: si può allargare il tasto a tutta icona", "Più carino che cazzuto"], "file": "03-ivorykey.png", "round": 1}, {"id": "08-emberears", "title": "Orecchie di fuoco", "tag": "logo · il più iconico", "note": "Le orecchie SONO fiamme, da Ember a Ember chiaro; la testa è un fagottino avorio con sguardo cattivo e mezzo sorriso. La tacca è nella fiamma destra.", "pros": ["Il marchio più forte: tre forme, si legge a 16 px", "Tenero (la testa a goccia) e cazzuto (gli occhi) nello stesso momento", "Funziona anche come favicon, adesivo, splash"], "cons": ["La sfumatura fra orecchio e testa è morbida: in finale va resa netta", "Molto arancione: l'Ember qui non è più «un accento solo»"], "file": "08-emberears.png", "round": 1}, {"id": "05-speedhop", "title": "Salto a tutta velocità", "tag": "grafico · mascotte sportiva", "note": "Il coniglio di profilo in pieno balzo, sguardo deciso, scia di fiamme Ember dietro. Stile da mascotte di una squadra.", "pros": ["Dice «veloce» meglio di tutti", "Grinta vera, la tacca nell'orecchio c'è"], "cons": ["Orizzontale in un quadrato: a 16 px resta una macchia", "Le fiamme escono dal margine e la maschera le taglierà"], "file": "05-speedhop.png", "round": 1}, {"id": "06-enamelpin", "title": "Spilla smaltata", "tag": "grafico · tenero e cazzuto", "note": "Una spilla di smalto: guance tonde, sopracciglio alzato, cerotto sulla guancia, cresta di fuoco fra le orecchie e la tacca. Il personaggio più riuscito.", "pros": ["È esattamente «cute ma cazzuto»", "Grande carattere, colori Tactile perfetti, si legge benissimo"], "cons": ["Il feltro di sfondo è fotografico: per l'icona vera meglio grafite liscia", "Il bordo metallico lucido è al limite della regola «niente lucido»"], "file": "06-enamelpin.png", "round": 1}, {"id": "10-stackpeek", "title": "Spunta dall'archivio", "tag": "illustrato · narrativo", "note": "Il coniglio spunta da un mazzetto di stampe, artigli sul bordo, sguardo da monello; l'angolo della prima foto si arriccia e prende fuoco. Carta e cartone, rilievi Tactile.", "pros": ["Racconta l'app in una scena: un archivio e qualcuno che ci corre dentro", "Il più caldo e «artigianale», materiale cartaceo bello"], "cons": ["A 32 px domina il rettangolo bianco della stampa e il coniglio sparisce", "Troppo chiaro per stare accanto alle altre icone scure"], "file": "10-stackpeek.png", "round": 1}, {"id": "07-goggles", "title": "Pilota con occhiali", "tag": "3D · personaggio", "note": "Busto in 3D morbido: occhiali da corsa con lenti Ember sulla fronte, sciarpa grafite al vento, dentoni e ghigno storto, fiammelle dietro le orecchie.", "pros": ["Il più espressivo: i dentoni lo rendono tenerissimo e il ghigno lo rende pericoloso", "Racconta la velocità con un oggetto (gli occhiali), non con un effetto"], "cons": ["Pelo e dettagli si perdono sotto i 64 px", "Più illustrazione da mascotte che icona da Mac"], "file": "07-goggles.png", "round": 1}, {"id": "09-vinyltoy", "title": "Toy in vinile", "tag": "3D · designer toy", "note": "Un vinyl toy grafite seduto sul tasto avorio: orecchie foderate di Ember, sneakers Ember, cicatrice sull'occhio e sguardo annoiato da duro.", "pros": ["Il più «cazzuto» e collezionabile, con un'identità tutta sua", "Il tasto avorio come piedistallo lega il personaggio all'interfaccia"], "cons": ["Figura alta e stretta: a 16 px restano due orecchie", "Coniglio scuro su fondo scuro: contrasto basso nel Dock scuro"], "file": "09-vinyltoy.png", "round": 1}]/*END*/;
+const KEY = "bb-icon-vote-2026-12-08";
+const state = JSON.parse(localStorage.getItem(KEY) || "{}");
+const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); render(); };
+const grid = document.getElementById("grid"), dock = document.getElementById("dock");
+function iconEl(ic, cls) {
+  const d = document.createElement("div"); d.className = "icon " + (cls || "");
+  if (ic.file) { const i = new Image(); i.src = ic.file; i.alt = ic.title; d.append(i); } else d.classList.add("pending");
+  return d;
+}
+function build() {
+  grid.innerHTML = ""; dock.innerHTML = "";
+  let lastRound = 0, n = 0;
+  ICONS.forEach((ic) => {
+    if (ic.round !== lastRound) { lastRound = ic.round; n = 0;
+      const hd = document.createElement("h3"); hd.className = "round";
+      hd.innerHTML = ic.round === 2 ? "Secondo giro <span>il pilota con gli occhiali, in 3D e piatto, dalle tue note</span>" : "Primo giro <span>i tuoi voti sono salvati</span>";
+      grid.append(hd); }
+    const idx = n++;
+    const c = document.createElement("article"); c.className = "card"; c.id = ic.id;
+    const stage = document.createElement("div"); stage.className = "stage";
+    const big = document.createElement("div"); big.className = "big"; big.append(iconEl(ic));
+    const sizes = document.createElement("div"); sizes.className = "sizes";
+    sizes.append(iconEl(ic, "s64"), iconEl(ic, "s32"), iconEl(ic, "s16"));
+    const l = document.createElement("span"); l.className = "lbl"; l.textContent = "64 · 32 · 16"; sizes.append(l);
+    stage.append(big, sizes);
+    const body = document.createElement("div"); body.className = "body";
+    body.innerHTML = `<h2><span class="n">${ic.round === 2 ? 'B' : ''}${String(idx + 1).padStart(2, "0")}</span>${ic.title}</h2>
+      <span class="tag">${ic.tag}</span>
+      <p class="note">${ic.note}</p>
+      <ul class="pc">${ic.pros.map(p => `<li class="pro">${p}</li>`).join("")}${ic.cons.map(p => `<li class="con">${p}</li>`).join("")}</ul>
+      <div class="vote" role="group" aria-label="Voto">
+        <button class="key" data-v="fav">★ La preferita</button>
+        <button class="key" data-v="like">Mi piace</button>
+        <button class="key" data-v="mix">Da mescolare</button>
+        <button class="key" data-v="no">No</button>
+      </div>
+      <textarea placeholder="Un commento: cosa tenere, cosa cambiare…"></textarea>`;
+    body.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
+      const v = b.dataset.v, s = state[ic.id] ||= {};
+      if (v === "fav") { const was = s.fav; Object.values(state).forEach(o => o.fav = false); s.fav = !was; if (s.fav) s.no = false; }
+      else { s[v] = !s[v]; if (v === "no" && s.no) { s.fav = s.like = s.mix = false; } if (v !== "no" && s[v]) s.no = false; }
+      save();
+    });
+    const ta = body.querySelector("textarea"); ta.value = (state[ic.id] || {}).note || "";
+    ta.oninput = () => { (state[ic.id] ||= {}).note = ta.value; localStorage.setItem(KEY, JSON.stringify(state)); render(); };
+    c.append(stage, body); grid.append(c);
+    if (ic.round === 2 || ic.id === '07-goggles') { const di = iconEl(ic); di.title = ic.title; di.onclick = () => c.scrollIntoView({ behavior: "smooth", block: "center" }); dock.append(di); }
+  });
+  render();
+}
+function render() {
+  ICONS.forEach(ic => {
+    const s = state[ic.id] || {}, c = document.getElementById(ic.id);
+    c.classList.toggle("fav", !!s.fav); c.classList.toggle("out", !!s.no);
+    c.querySelectorAll("[data-v]").forEach(b => b.classList.toggle("on", !!s[b.dataset.v]));
+  });
+  const fav = ICONS.find(ic => state[ic.id]?.fav), likes = ICONS.filter(ic => state[ic.id]?.like).length, mix = ICONS.filter(ic => state[ic.id]?.mix).length;
+  document.getElementById("status").textContent = fav || likes || mix ? `Preferita: ${fav ? fav.title : "—"} · mi piace: ${likes} · da mescolare: ${mix}` : "Nessuna scelta ancora.";
+}
+function summary() {
+  const lines = ["Icona Blazebunny, scelte del 8/12/2026:"];
+  const cnt = {};
+  ICONS.forEach((ic) => {
+    const i = cnt[ic.round] = (cnt[ic.round] || 0) + 1, s = state[ic.id] || {}; const marks = [s.fav && "PREFERITA", s.like && "mi piace", s.mix && "da mescolare", s.no && "no"].filter(Boolean);
+    if (marks.length || s.note) lines.push(`${ic.round === 2 ? 'B' : ''}${String(i).padStart(2, "0")} ${ic.title} [${ic.id}]: ${marks.join(", ") || "—"}${s.note ? ` — «${s.note.trim()}»` : ""}`);
+  });
+  return lines.length > 1 ? lines.join("\n") : "Nessuna scelta ancora.";
+}
+document.getElementById("export").onclick = async () => {
+  const t = summary(); document.getElementById("out").textContent = t;
+  try { await navigator.clipboard.writeText(t); } catch (e) {}
+  document.getElementById("dlg").showModal();
+};
+document.getElementById("reset").onclick = () => { if (confirm("Azzero voti e commenti?")) { Object.keys(state).forEach(k => delete state[k]); save(); build(); } };
+document.querySelectorAll("[data-desk]").forEach(b => b.onclick = () => {
+  document.documentElement.style.setProperty("--desk", b.dataset.desk);
+  document.querySelectorAll("[data-desk]").forEach(x => x.classList.toggle("on", x === b));
+});
+build();
+</script>
+</body>
+</html>

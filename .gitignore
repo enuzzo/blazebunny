@@ -6,3 +6,5 @@
 xcuserdata/
 DerivedData/
 .env
+# Codex run logs: they list local folders, never public
+docs/design/**/*.log

@@ -1,0 +1,14 @@
+You are the photographer and illustrator of Netmilk Studio. Generate exactly ONE image with your built-in image_gen tool, in ONE call, using the image prompt below verbatim: do not rewrite it, do not add creative details. Do not retouch or regenerate it, do not write, copy or move any file, do not commit. Attached images, if any, are references with the roles stated in the prompt. When done, reply with one line: the path of the generated image.
+
+IMAGE PROMPT:
+Input images: Image 1 is a style reference only (flat logo shapes, simplicity, proportions). Image 2 is the character reference (the buck-tooth grin, the goggles). Do not copy either image's composition exactly.
+Style/medium: bold flat vector logo, solid shapes, at most one smooth gradient per shape, no texture, no 3D.
+Subject: a compact rounded ivory bunny head with two tall ears. The ears are solid INK BLACK (#17161A) for the lower two thirds and burst into clean Ember flame shapes at their tips (gradient #F26A21 to #FF8C4A), with a crisp hard edge where black turns to fire, no soft blending. A clear bite-shaped notch is cut out of the right ear. Face: two big round ink eyes, both open, angled brows, a short smirk with two small buck teeth. Goggles with Ember lenses as simple flat shapes across the forehead. Symmetric, iconic, strong negative space.
+Background: flat graphite.
+
+Use case: logo-brand
+Asset type: macOS app icon artwork for "Blazebunny", a fast native Mac browser for huge image archives. Shown at 1024 px in the App Store and as small as 32 px and 16 px in Finder and the Dock, so the main shape must read instantly at 32 px.
+Composition/framing: square 1:1 canvas at the highest resolution available. FULL-BLEED square artwork: the background fills the whole canvas edge to edge; do NOT draw rounded corners, a tile outline, a frame or a drop shadow around the tile (the macOS squircle mask is applied later). Keep the character and every important detail inside the central 80% of the canvas; about 10% calm background on every side.
+Color palette (strict): graphite #232427 to #191A1D (top lighter than bottom), ink #17161A, ivory #F6F1E7 to #D8D1C2, ONE accent colour Ember orange #F26A21 with its highlight #FF8C4A for fire and lenses. No other hues: no blue, no purple, no pink, no green.
+Character (keep it consistent): the original Blazebunny, cute but badass. Big round expressive eyes, both OPEN, with a determined, cocky look (heavy brows angled down, one brow a little higher); a wide lopsided grin showing two big buck teeth; vintage racing goggles with round Ember-orange lenses pushed up on the forehead; a bite-shaped notch taken out of the top of the RIGHT ear. NO wink, never one eye closed.
+Avoid: any text, letters, numbers or logos; the Playboy bunny silhouette or a bow tie; Energizer, Bugs Bunny, Miffy or any existing mascot; Apple logos; watermarks; neon glow, lens flares, blur; extra characters or props not described.

@@ -250,11 +250,13 @@ extension DS {
         static let viewerWhite = Color.white
         static let viewerCream = Color(red: 0.961, green: 0.937, blue: 0.886)
         static let viewerFrame = Color(red: 0.118, green: 0.122, blue: 0.133)
-        /// Activity dots: off, a file not read yet, lit, a bunny's cheek.
+        /// Activity dots: off, a file not read yet, lit, the pilot bunny's dark body (a step above a file
+        /// so the body reads inside its ivory outline), the smoke over a sleeping bunny.
         static let dotOff = Color(red: 0.165, green: 0.169, blue: 0.188)
         static let dotFile = Color(red: 0.239, green: 0.247, blue: 0.275)
         static let dotLit = Color(red: 0.851, green: 0.859, blue: 0.886)
-        static let blush = Color(red: 0.957, green: 0.651, blue: 0.749)
+        static let dotBody = Color(red: 0.275, green: 0.282, blue: 0.310)
+        static let dotSmoke = Color(red: 0.50, green: 0.506, blue: 0.533)
         static let glow = Color(red: 0.30, green: 0.34, blue: 0.45)
         static let hairline = Color.white.opacity(0.09)
         /// Rules between table rows.

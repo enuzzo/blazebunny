@@ -32,9 +32,12 @@ replaces the dark frosted-glass language. What the owner asked for and why:
 - **Dots are only for activity**, and each animation must tell what is happening: the status bar panel
   (14 x 6: a beam lighting the files it finds while scanning, thumbnails made one by one while working,
   a green check when done) and the first scan of a library (the bunny field: file slots revealed by the
-  beam as kawaii bunnies, pictures, a rare carrot; the bunnies were drawn by Codex CLI on request, the
-  first attempts looked like a llama and like space invaders). Pure functions of time in one `Canvas`,
-  paused when idle.
+  beam as the pilot bunny in six poses, pictures, a rare carrot). The pilots are 20 x 20 dots on a 5 pt
+  pitch, dark-faced like the owner's choice (2026-12-09, `docs/design/bunny-sprites/2026-12-08/`): ivory
+  outline and features, graphite body (`dotBody`, a step above a file's dot), Ember flames and lenses
+  that flicker, smoke (`dotSmoke`) over the sleeping one; drawn by hand after Codex's pixel sheet,
+  because a mechanical reduction lost the faces. (The first kawaii bunnies, 12 x 12, came before the
+  icon.) Pure functions of time in a `Canvas`, the unlit dots drawn once underneath, paused when idle.
 - **Charts are refined graphics** (`Charts.swift`): a semicircle gauge with fine ticks and the only
   gradient on its bar, a smooth line over a soft area with hover, thin bars. Each one earns its room
   (see "Library summary" below: the gauge is compact and shows the one ratio every library has).

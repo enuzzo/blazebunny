@@ -900,6 +900,26 @@ Left for the owner (taste):
       record; it is per library, never compared between libraries.
 - [ ] Rows that could jump to their image (the biggest image, the wordiest prompt) do not yet.
 
+## The pilot in the bunny field (2026-12-09)
+
+The first-scan field's kawaii bunnies (12 x 12) became the pilot of the icon, in the dark-faced
+pixel style the owner chose (`docs/design/bunny-sprites/2026-12-08/`, `b-pixel24-dark`). Codex's sheet
+is far finer than the field (about 45 art pixels per pose), and a mechanical reduction kept the
+silhouettes but lost the faces, so the six poses were drawn again by hand on 20 x 20 dots: ivory
+outline and features, graphite body (`DS.Palette.dotBody`), Ember flames and lenses, smoke over the
+sleeping one (`DS.Palette.dotSmoke`); the picture and the carrot were redrawn at the same size.
+
+- Dots: 3.5 pt on a 5 pt pitch (was 5 on 8), so a bunny is still about 100 pt; the field keeps its
+  height (42 rows, two rows of slots) and width (seven slots). Dots a frame: 6,384, was about 2,500.
+- Drawing: the unlit dots are one path drawn once in a still layer; each frame fills one path per ink
+  for the lit dots only, instead of one fill per dot.
+- Motion: the flames flicker between the two Embers in 0.12 s steps; a bunny that sits or is ready to
+  race leaps (drawn in the hop pose for 0.22 s) after the pass. Still with Reduce Motion.
+- Measured (release, off screen): one frame of the field as a picture 2.75 ms before, 2.79 ms after;
+  the work of the worst frame (every slot revealed, 2,661 lit dots) 0.21 ms on the main thread.
+- Tests: `BunnyFieldTests` (every sprite 20 x 20 in the legend's inks, every pose of the pool drawn,
+  a still field does not move).
+
 ## Themes (owner, 2026-11-17)
 
 - [ ] Preferences > Appearance: **Accent theme** with System (default), Neon (Griddo's lime and magenta),

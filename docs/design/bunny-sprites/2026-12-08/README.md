@@ -27,4 +27,8 @@ The owner liked all five styles but not the light ivory face of the first three 
 with an outline, a dark face reads better (as in `d-monoline`). The three were drawn again from the same
 pilot reference, with the body and face in graphite `#2A2B30` and only the outline and features in ivory:
 `a-dots16-dark`, `b-pixel24-dark`, `c-flatsticker-dark` (prompts in `prompts/`). All three kept the brief;
-in `c-flatsticker-dark` pose 3 is the head only. Choice still pending.
+in `c-flatsticker-dark` pose 3 is the head only.
+
+**Chosen (owner, 2026-12-09): `b-pixel24-dark`.** In the app the poses are drawn again by hand on 20 x 20
+dots (`BunnyField.sprite` in `Sources/Blazebunny/DotActivity.swift`): Codex's sheet has about 45 art
+pixels per pose and a mechanical reduction kept the silhouettes but lost the faces.

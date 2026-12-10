@@ -131,6 +131,16 @@ struct AllMetadataTests {
         #expect(groups.map(\.title) == ["Image"])
     }
 
+    @Test func whatTheInspectorShowsAboveIsCopiedButNotShownAgain() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bb-above-\(UUID().uuidString).txt")
+        try Data("hello".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let g = AllMetadata.fileGroup(url)
+        #expect(g.shownFields.map(\.label).contains("Name") == false)
+        #expect(g.shownFields.first { $0.label == "Size" }?.value == "5 bytes")
+        #expect(AllMetadata.text([g]).contains("Name: " + url.lastPathComponent))
+    }
+
     @Test func keysBecomeWords() {
         #expect(AllMetadata.label("FocalLength") == "Focal Length")
         #expect(AllMetadata.label("SubsecTimeOriginal") == "Subsec Time Original")

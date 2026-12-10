@@ -28,7 +28,7 @@ struct AllMetadataSection: View {
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                 SectionTitle("All metadata")
                 if let groups {
-                    Text("\(groups.reduce(0) { $0 + $1.fields.count })").dsText(.caption, .number).foregroundStyle(.secondary)
+                    Text("\(groups.reduce(0) { $0 + $1.shownFields.count })").dsText(.caption, .number).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if let groups {
@@ -117,12 +117,11 @@ struct MetadataGroupView: View {
                             .rotationEffect(.degrees(collapsed ? 0 : 90))
                             .foregroundStyle(.tertiary)
                             .frame(width: DS.Size.iconSmall)
-                        Image(systemName: Self.symbol(group.kind))
-                            .dsIcon(DS.Size.iconSmall)
+                        LineIcon(name: Self.icon(group.kind).lucide, fallback: Self.icon(group.kind).symbol)
                             .foregroundStyle(tint ?? .secondary)
                             .frame(width: DS.Size.glyphColumn)
                         Text(group.title).dsText(.labelStrong)
-                        Text("\(group.fields.count)").dsText(.meta, .number).foregroundStyle(.secondary)
+                        Text("\(group.shownFields.count)").dsText(.meta, .number).foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())
                 }
@@ -134,9 +133,10 @@ struct MetadataGroupView: View {
             }
             .frame(minHeight: DS.Size.control)
             if !collapsed {
-                let long = group.fields.count > Self.longGroup && !showAll
+                let shown = group.shownFields
+                let long = shown.count > Self.longGroup && !showAll
                 VStack(spacing: 0) {
-                    ForEach(long ? Array(group.fields.prefix(Self.shortened)) : group.fields) { f in
+                    ForEach(long ? Array(shown.prefix(Self.shortened)) : shown) { f in
                         MetadataRow(field: f, copied: copied == rowID(f), copy: { copy(rowID(f), f.value) })
                             .contextMenu {
                                 Button("Copy Value") { copy(rowID(f), f.value) }
@@ -148,7 +148,7 @@ struct MetadataGroupView: View {
                     }
                 }
                 if long {
-                    Button("Show all \(group.fields.count)") { showAll = true }
+                    Button("Show all \(shown.count)") { showAll = true }
                         .buttonStyle(.plain)
                         .dsText(.meta)
                         .foregroundStyle(.secondary)
@@ -162,20 +162,21 @@ struct MetadataGroupView: View {
 
     func rowID(_ f: MetadataField) -> String { "row:" + group.title + "/" + f.key }
 
-    /// Line symbols, never filled, one per kind of group.
-    static func symbol(_ kind: MetadataGroup.Kind) -> String {
+    /// One Lucide line icon per kind of group (the owner's choice, 2026-12-10), with the SF Symbol
+    /// drawn when the icon files are not there.
+    static func icon(_ kind: MetadataGroup.Kind) -> (lucide: String, symbol: String) {
         switch kind {
-        case .file: return "doc"
-        case .image: return "photo"
-        case .credentials: return "checkmark.seal"
-        case .text: return "text.alignleft"
-        case .exif: return "camera.aperture"
-        case .tiff: return "tablecells"
-        case .location: return "location"
-        case .iptc: return "newspaper"
-        case .xmp: return "chevron.left.forwardslash.chevron.right"
-        case .maker: return "wrench.and.screwdriver"
-        case .other: return "list.bullet.rectangle"
+        case .file: return ("file", "doc")
+        case .image: return ("image", "photo")
+        case .credentials: return ("badge-check", "checkmark.seal")
+        case .text: return ("align-left", "text.alignleft")
+        case .exif: return ("aperture", "camera.aperture")
+        case .tiff: return ("table", "tablecells")
+        case .location: return ("map-pin", "location")
+        case .iptc: return ("newspaper", "newspaper")
+        case .xmp: return ("code-xml", "chevron.left.forwardslash.chevron.right")
+        case .maker: return ("wrench", "wrench.and.screwdriver")
+        case .other: return ("list", "list.bullet.rectangle")
         }
     }
 }

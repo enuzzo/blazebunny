@@ -203,6 +203,10 @@ from the index), and it never sits over the grid, opens by itself or asks for an
 
 ## Spacing, size and shape
 
+- Icons are SF Symbols, line forms only, except the group icons of the inspector's All metadata
+  section: Lucide line icons (owner, 2026-12-10, chosen from a page that set both sets side by side),
+  bundled unmodified as SVG and drawn by `LineIcon` as templates at `iconBadge` (14 pt, the size at
+  which their 2 px stroke on a 24 grid matches the weight of a 12 pt symbol).
 - 4 pt base grid, 8 pt for layout (`DS.Space`: 4, 8, 12, 16, 24; `iconGap` 6 between a small icon and its
   label in a control, `pillInset` 10, `iconText` 10 in sidebar rows, `sheet` 20 around a sheet, `hairGap` 2
   above and below a value that becomes a link). 4 pt for tight internals (icon padding, pill padding); 8

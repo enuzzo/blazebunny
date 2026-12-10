@@ -151,15 +151,17 @@ the transitions of the bar and strip, a viewer opened from a window on the secon
       types…), with units (1/250 s, f/2.8, 35 mm, ISO 200, -0.7 EV, 273.5 m), dates as 2024-05-01; a
       value an earlier group already shows is not repeated.
 - [x] Laid out grouped, each group foldable (remembered) and long ones showing their first 8 rows and
-      "Show all". Icons: SF Symbols in their line forms, like the rest of the app, not a bundled library
-      (owner to decide whether a Lucide set is wanted instead). Tints by meaning only: the camera's
+      "Show all". Icons: Lucide line icons (owner's choice, 2026-12-10, from a page comparing them
+      with SF Symbols), bundled unmodified as SVG with the ISC licence, drawn as templates by
+      `LineIcon` so they take the tints. Tints by meaning only: the camera's
       cyan on EXIF, the location rose on Location (as reserved), the image's source tint on Content
       Credentials and PNG text; every other group grey.
 - [x] Everything can be copied: a row (the key on hover, or the context menu: value or "label: value"),
       a group (the key in its header), everything ("Copy All"), as plain text, one "label: value" line
       per field under each group's title.
-- [ ] To decide (owner): the inspector's own File section and the File group repeat name and size;
-      whether the section should start folded on small screens.
+- [x] Decided by the owner (2026-12-10): the File group shows only what the inspector does not show
+      above (the exact size in bytes, the file's dates, the folder); name and kind are still copied.
+      The section stays open at the bottom of the inspector.
 
 ## M8: comparer and saved selections
 

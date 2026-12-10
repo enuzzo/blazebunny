@@ -12,6 +12,9 @@ public struct MetadataField: Sendable, Equatable, Identifiable {
     public var key: String
     /// Numbers and data are set in the mono face.
     public var isData: Bool
+    /// The inspector already shows it above (the file's name and kind): left out of the section on
+    /// screen, kept in what is copied.
+    public var shownAbove = false
 
     public init(label: String, value: String, key: String, isData: Bool = false) {
         self.label = label
@@ -31,6 +34,8 @@ public struct MetadataGroup: Sendable, Equatable, Identifiable {
     public var kind: Kind
     public var title: String
     public var fields: [MetadataField]
+    /// What the section shows: the fields the inspector does not already show above. Copying takes all.
+    public var shownFields: [MetadataField] { fields.filter { !$0.shownAbove } }
 
     public init(kind: Kind, title: String, fields: [MetadataField]) {
         self.kind = kind
@@ -142,15 +147,19 @@ public enum AllMetadata {
     // MARK: - Groups
 
     static func fileGroup(_ url: URL) -> MetadataGroup {
-        var f: [MetadataField] = [MetadataField(label: "Name", value: url.lastPathComponent, key: "name")]
+        var name = MetadataField(label: "Name", value: url.lastPathComponent, key: "name")
+        name.shownAbove = true
+        var f = [name]
         let keys: Set<URLResourceKey> = [.fileSizeKey, .creationDateKey, .contentModificationDateKey, .contentTypeKey]
         if let v = try? url.resourceValues(forKeys: keys) {
             if let type = v.contentType {
-                f.append(MetadataField(label: "Kind", value: type.localizedDescription ?? type.identifier, key: "contentType"))
+                var kind = MetadataField(label: "Kind", value: type.localizedDescription ?? type.identifier, key: "contentType")
+                kind.shownAbove = true
+                f.append(kind)
             }
             if let size = v.fileSize {
-                let human = ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
-                f.append(MetadataField(label: "Size", value: "\(human) (\(size.formatted()) bytes)", key: "fileSize", isData: true))
+                // The inspector shows the rounded size; this is the exact one.
+                f.append(MetadataField(label: "Size", value: "\(size.formatted()) bytes", key: "fileSize", isData: true))
             }
             if let d = v.creationDate { f.append(MetadataField(label: "Created", value: stamp(d), key: "creationDate", isData: true)) }
             if let d = v.contentModificationDate { f.append(MetadataField(label: "Modified", value: stamp(d), key: "contentModificationDate", isData: true)) }

@@ -36,7 +36,9 @@ Current plan: `docs/superpowers/plans/2026-11-16-blazebunny-m1.md`.
   This is about code. **Free, openly licensed resources may be bundled** (fonts under
   the SIL OFL, line icons under ISC/MIT): unmodified, with the licence text kept in
   `Resources/` and each one listed in `NOTICE` before it is committed. Currently:
-  Space Grotesk (text) and Space Mono (numbers and data), switchable off in Preferences.
+  Space Grotesk (text) and Space Mono (numbers and data), switchable off in Preferences;
+  eleven Lucide line icons (`Resources/Icons`, drawn by `LineIcon`) for the groups of the
+  inspector's All metadata section. Elsewhere icons are SF Symbols.
 - **No real user data in the repo.** Never commit real images, prompts, author
   names or file names from anyone's archive. Tests build their own PNGs.
 - **No network access** in the app.

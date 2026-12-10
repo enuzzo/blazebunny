@@ -1,6 +1,7 @@
-Blazebunny bundles the following free resources. They are resources (fonts), not code
-dependencies. Each is used under its own licence; the full licence texts are in
-Resources/Fonts/ and are copied into the app bundle next to the fonts.
+Blazebunny bundles the following free resources. They are resources (fonts and line
+icons), not code dependencies. Each is used under its own licence; the full licence texts
+are in Resources/Fonts/ and Resources/Icons/ and are copied into the app bundle next to
+the files they cover.
 
 Space Grotesk (SpaceGrotesk[wght].ttf)
   Copyright 2020 The Space Grotesk Project Authors
@@ -13,5 +14,14 @@ Space Mono (SpaceMono-Regular.ttf, SpaceMono-Bold.ttf)
   SIL Open Font License 1.1 (Resources/Fonts/OFL-SpaceMono.txt)
 
 Source of both: the Google Fonts repository (https://github.com/google/fonts, ofl/).
-The fonts are unmodified. Any icon set added later (for example Lucide, ISC licence)
-must be listed here with its licence before it is committed.
+The fonts are unmodified.
+
+Lucide icons (Resources/Icons/*.svg: file, image, badge-check, align-left, aperture,
+table, map-pin, newspaper, code-xml, wrench, list)
+  Copyright (c) 2026 Lucide Icons and Contributors; some icons derived from Feather,
+  Copyright (c) 2013-present Cole Bemis
+  https://lucide.dev, from the lucide-static package, version 1.89.0
+  ISC License (Resources/Icons/LICENSE-Lucide.txt, which also carries Feather's MIT notice)
+  The SVG files are unmodified.
+
+Any other icon set added later must be listed here with its licence before it is committed.

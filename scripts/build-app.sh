@@ -28,6 +28,8 @@ cp Resources/Pilot/PilotLog.jpg "$APP/Contents/Resources/"
 # Bundled fonts (SIL OFL) with their licences, and the NOTICE listing them.
 mkdir -p "$APP/Contents/Resources/Fonts"
 cp Resources/Fonts/* "$APP/Contents/Resources/Fonts/"
+mkdir -p "$APP/Contents/Resources/Icons"
+cp Resources/Icons/* "$APP/Contents/Resources/Icons/"
 cp NOTICE "$APP/Contents/Resources/NOTICE"
 codesign --force --sign - --timestamp=none "$APP"
 echo "Built $APP"

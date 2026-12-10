@@ -311,6 +311,8 @@ extension DS {
         /// A thumbnail cell before its image arrives, and the dark chip behind the source badge (AppKit colours for the grid).
         static let cellPlaceholder = NSColor.labelColor.withAlphaComponent(0.04)
         static let badgeScrim = NSColor.black.withAlphaComponent(0.5)
+        /// The cloud in the empty cell of an online-only file: quieter than secondary text.
+        static let cloudGlyph = NSColor.labelColor.withAlphaComponent(0.32)
     }
 
     enum Motion {

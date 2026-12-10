@@ -18,6 +18,8 @@ struct InspectorView: View {
                         Text("\(model.selection.count) selected — copy puts one prompt per line")
                             .dsText(.meta).foregroundStyle(.secondary)
                     }
+                    // Its thumbnail or its details wait for the file to come from the cloud.
+                    if d.isOnlineOnly { OnlineOnlyNote(model: model, id: d.id) }
                     if let m = d.metadata {
                         // Parsed once per draw: `prompt` splits the text and its parameters every time it is asked.
                         let prompt = m.prompt
@@ -31,6 +33,8 @@ struct InspectorView: View {
                         if let g = m.generator { generationSection(g) }
                         // An AI edit of a photo keeps the camera's data.
                         if let c = m.camera, m.source == .camera || m.source.isFromCredentials { cameraSection(c) }
+                    } else if d.isOnlineOnly {
+                        EmptyView()
                     } else if d.metadataFailed {
                         Label("Could not read this file.", systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
                     } else {
@@ -39,6 +43,7 @@ struct InspectorView: View {
                     fileSection(d)
                     actions
                     AllMetadataSection(itemID: d.id, mtime: d.mtime, url: model.originalURL(d.relPath), kind: d.kind, online: model.isOnline,
+                                       fetching: model.fetching.contains(d.id),
                                        sourceTint: DS.Tint.source(d.metadata?.source))
                 }
                 .padding(DS.Space.l)
@@ -359,6 +364,24 @@ struct PreviewImage: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
             preview.box = CGSize(width: max(width, 1), height: DS.Size.previewMaxHeight)
             preview.scale = displayScale
+        }
+    }
+}
+
+/// An online-only image the scan left unread: what it is, and a key to download it.
+struct OnlineOnlyNote: View {
+    let model: LibraryModel
+    let id: Int64
+
+    var body: some View {
+        let fetching = model.fetching.contains(id)
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Label("Online only. Its thumbnail and prompt are read once it is on this Mac.", systemImage: "icloud")
+                .dsText(.meta).foregroundStyle(.secondary)
+            Button(fetching ? "Downloading…" : "Download") { model.fetchFromCloud(id) }
+                .buttonStyle(.key)
+                .disabled(fetching || !model.isOnline)
+                .help("Download this image from iCloud Drive or your cloud app, then read it")
         }
     }
 }

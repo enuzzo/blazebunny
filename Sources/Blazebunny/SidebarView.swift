@@ -28,6 +28,13 @@ struct SidebarView: View {
                         .contextMenu {
                             actionButton(.rename) { beginRename(lib) }
                             actionButton(.showInFinder) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: lib.path)]) }
+                            // Only for the open library, and only where it means something.
+                            if lib.path == model.currentPath, model.library != nil,
+                               model.counts.thumbnailsOnlineOnly > 0 || model.downloadsOnlineOnly {
+                                Toggle(isOn: Binding(get: { model.downloadsOnlineOnly }, set: { model.setDownloadsOnlineOnly($0) })) {
+                                    Label("Download Online-Only Images", systemImage: "icloud.and.arrow.down")
+                                }
+                            }
                             Divider()
                             actionButton(.forgetLibrary, role: .destructive) { pendingForget = lib }
                         }

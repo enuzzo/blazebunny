@@ -5,12 +5,25 @@ public struct FileRecord: Sendable, Equatable {
     public var size: Int64
     public var mtime: Double
     public var kind: ItemKind
-    public init(relPath: String, size: Int64, mtime: Double, kind: ItemKind) {
+    /// Its contents are in the cloud, not on this Mac (`OnlineOnly`).
+    public var isOnlineOnly: Bool
+    public init(relPath: String, size: Int64, mtime: Double, kind: ItemKind, isOnlineOnly: Bool = false) {
         self.relPath = relPath
         self.size = size
         self.mtime = mtime
         self.kind = kind
+        self.isOnlineOnly = isOnlineOnly
     }
+}
+
+/// What the index knows of a file, to tell what a new listing changes.
+public struct KnownFile: Sendable, Equatable {
+    public var size: Int64
+    public var mtime: Double
+    /// Listed as online-only and left unread (`meta_state` or `thumb_state` is `onlineOnly`).
+    public var heldOnline: Bool
+    /// Something of it is still to read (metadata pending or due again, or its thumbnail pending).
+    public var unread: Bool
 }
 
 public struct BrowseItem: Hashable, Sendable, Identifiable {
@@ -51,6 +64,8 @@ public struct ItemDetail: Sendable, Equatable {
     /// nil while metadata has not been read yet.
     public var metadata: ItemMetadata?
     public var metadataFailed: Bool
+    /// Online-only and not read yet: its contents are in the cloud.
+    public var isOnlineOnly = false
 }
 
 public struct PendingItem: Sendable, Equatable {
@@ -308,12 +323,120 @@ public final class LibraryIndex: @unchecked Sendable {
 
     // MARK: - Files
 
-    public func knownFiles() throws -> [String: (size: Int64, mtime: Double)] {
+    public func knownFiles() throws -> [String: KnownFile] {
         try sync {
-            var out: [String: (Int64, Double)] = [:]
-            try db.query("SELECT rel_path, file_size, file_mtime FROM items") { r in
-                out[r.string(0)!] = (r.int(1), r.double(2) ?? 0)
+            var out: [String: KnownFile] = [:]
+            let held = Self.onlineOnly
+            try db.query("SELECT rel_path, file_size, file_mtime, meta_state, thumb_state FROM items") { r in
+                let meta = r.int(3), thumb = r.int(4)
+                out[r.string(0)!] = KnownFile(size: r.int(1), mtime: r.double(2) ?? 0,
+                                              heldOnline: meta == held || meta == Self.dueAgainHeld || thumb == held,
+                                              unread: meta == 0 || meta == Int64(Self.metaDueAgain) || thumb == 0)
             }
+            return out
+        }
+    }
+
+    // MARK: - Online-only files
+
+    /// `meta_state` and `thumb_state` of a file that is online-only and was not read: it is listed (name,
+    /// size, date) and waits, without counting as pending or failed, until it is on this Mac.
+    public static let onlineOnly: Int64 = 4
+    /// `meta_state` of a file read before, due a new read (`metaDueAgain`) and online-only now: what was
+    /// read still shows, and the new read waits with it. Released, it is due again (3), not read (1).
+    public static let dueAgainHeld: Int64 = 5
+
+    /// Holds these files back: what was still to read waits as online-only. What was already read stays
+    /// (an image read before the cloud took it back keeps its thumbnail and prompt); one due a new read
+    /// keeps what it has.
+    public func holdOnline(relPaths: [String]) throws {
+        try holdOnline(column: "rel_path", relPaths)
+    }
+
+    public func holdOnline(ids: [Int64]) throws {
+        try holdOnline(column: "id", ids)
+    }
+
+    private func holdOnline(column: String, _ keys: [Any]) throws {
+        guard !keys.isEmpty else { return }
+        try sync {
+            try db.transaction {
+                for k in keys {
+                    try db.run("""
+                    UPDATE items SET
+                      meta_state = CASE meta_state WHEN 0 THEN \(Self.onlineOnly) WHEN \(Self.metaDueAgain) THEN \(Self.dueAgainHeld) ELSE meta_state END,
+                      thumb_state = CASE thumb_state WHEN 0 THEN \(Self.onlineOnly) ELSE thumb_state END
+                    WHERE \(column) = ?
+                    """, [k])
+                }
+            }
+        }
+    }
+
+    /// These files are on this Mac now (downloaded), or may be read anyway: what waited is pending again.
+    public func releaseOnline(relPaths: [String]) throws {
+        try releaseOnline(column: "rel_path", relPaths)
+    }
+
+    /// Returns how many of them were waiting: 0 means there is nothing new to read.
+    @discardableResult
+    public func releaseOnline(ids: [Int64]) throws -> Int {
+        try releaseOnline(column: "id", ids)
+    }
+
+    @discardableResult
+    private func releaseOnline(column: String, _ keys: [Any]) throws -> Int {
+        guard !keys.isEmpty else { return 0 }
+        return try sync {
+            var released = 0
+            try db.transaction {
+                for k in keys {
+                    try db.run("""
+                    UPDATE items SET
+                      meta_state = CASE meta_state WHEN \(Self.onlineOnly) THEN 0 WHEN \(Self.dueAgainHeld) THEN \(Self.metaDueAgain) ELSE meta_state END,
+                      thumb_state = CASE thumb_state WHEN \(Self.onlineOnly) THEN 0 ELSE thumb_state END
+                    WHERE \(column) = ? AND (meta_state IN (\(Self.onlineOnly), \(Self.dueAgainHeld)) OR thumb_state = \(Self.onlineOnly))
+                    """, [k])
+                    released += Int(db.changes)
+                }
+            }
+            return released
+        }
+    }
+
+    /// Whether the user asked for this library's online-only files to be downloaded and read.
+    public func downloadsOnlineOnly() throws -> Bool {
+        try value(forKey: "download_online_only") == "1"
+    }
+
+    /// Changes it; turning it on releases every waiting file, so the next scan reads them.
+    public func setDownloadsOnlineOnly(_ on: Bool) throws {
+        try setValue(on ? "1" : "0", forKey: "download_online_only")
+        if on {
+            try sync {
+                try db.run("UPDATE items SET meta_state = 0 WHERE meta_state = \(Self.onlineOnly)")
+                try db.run("UPDATE items SET meta_state = \(Self.metaDueAgain) WHERE meta_state = \(Self.dueAgainHeld)")
+                try db.run("UPDATE items SET thumb_state = 0 WHERE thumb_state = \(Self.onlineOnly)")
+            }
+        }
+    }
+
+    /// How many files wait online-only, and how many bytes they would download.
+    public func onlineOnlySummary() throws -> (count: Int, bytes: Int64) {
+        try lists.sync { db in
+            var out = (0, Int64(0))
+            try db.query("SELECT count(*), coalesce(sum(file_size), 0) FROM items WHERE thumb_state = \(Self.onlineOnly)") { r in
+                out = (Int(r.int(0)), r.int(1))
+            }
+            return out
+        }
+    }
+
+    /// The items whose thumbnail waits online-only: the grid draws a cloud for them.
+    public func onlineOnlyIDs() throws -> Set<Int64> {
+        try lists.sync { db in
+            var out = Set<Int64>()
+            try db.query("SELECT id FROM items WHERE thumb_state = \(Self.onlineOnly)") { out.insert($0.int(0)) }
             return out
         }
     }
@@ -463,7 +586,8 @@ public final class LibraryIndex: @unchecked Sendable {
     // MARK: - Metadata
 
     /// `meta_state` values: 0 pending, 1 read, 2 failed, 3 read but due a new read (after a detection
-    /// update): its stored metadata keeps showing, and a failed re-read keeps it.
+    /// update): its stored metadata keeps showing, and a failed re-read keeps it; 4 `onlineOnly` and
+    /// 5 `dueAgainHeld`, the same two waiting for a file in the cloud.
     static let metaDueAgain = 3
 
     /// The version of source detection the stored metadata was read with. 2 added Content

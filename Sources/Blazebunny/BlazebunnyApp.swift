@@ -145,6 +145,14 @@ struct ContentView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
+        .alert(model.onlineOnlyPrompt.map { "Download \($0.count.formatted()) Online-Only \($0.count == 1 ? "Image" : "Images")?" } ?? "",
+               isPresented: Binding(get: { model.onlineOnlyPrompt != nil }, set: { if !$0 { model.onlineOnlyPrompt = nil } }),
+               presenting: model.onlineOnlyPrompt) { _ in
+            Button("Download") { model.setDownloadsOnlineOnly(true) }
+            Button("Cancel", role: .cancel) {}
+        } message: { p in
+            Text(OnlineOnlyText.question(bytes: p.bytes))
+        }
     }
 }
 
@@ -349,7 +357,7 @@ struct GridHost: View {
     let model: LibraryModel
 
     var body: some View {
-        GridView(model: model, revision: model.grid.revision, cellSize: model.cellSize, fill: model.fillCells)
+        GridView(model: model, revision: model.grid.revision, cloudRevision: model.onlineOnlyRevision, cellSize: model.cellSize, fill: model.fillCells)
     }
 }
 
@@ -444,6 +452,7 @@ struct StatusBar: View {
                 // No rolling digits here: the header's subtitle already rolls the same counts, and every
                 // rolling text costs the main thread a blur of its glyphs for each frame of the roll.
                 RichText(summary, .label)
+                if model.counts.thumbnailsOnlineOnly > 0 { OnlineOnlyKey(model: model) }
                 Spacer()
                 if let p = model.progress, p.phase != .done {
                     // Activity in dots: a beam finding files while listing and reading, thumbnails being made.
@@ -479,7 +488,8 @@ struct StatusBar: View {
     static func summaryText(_ c: LibraryIndex.Counts, scanning: Bool) -> String {
         var parts = ["\(c.total.formatted()) indexed"]
         if c.withPrompt > 0 { parts.append("\(c.withPrompt.formatted()) with prompt") }
-        if !scanning, c.thumbnailsDone < c.total { parts.append("\(c.thumbnailsDone.formatted()) thumbnails") }
+        // Online-only files have none on purpose: they are counted apart, by `OnlineOnlyKey`.
+        if !scanning, c.thumbnailsDone + c.thumbnailsOnlineOnly < c.total { parts.append("\(c.thumbnailsDone.formatted()) thumbnails") }
         return parts.joined(separator: " · ")
     }
 
@@ -493,5 +503,37 @@ struct StatusBar: View {
             return "Thumbnails \(p.thumbnailsDone.formatted()) / \(p.total.formatted()) · \(String(format: "%.1f", mbps)) MB/s"
         case .done: return ""
         }
+    }
+}
+
+/// The words about online-only files, in one place.
+enum OnlineOnlyText {
+    static func question(bytes: Int64) -> String {
+        "They are in iCloud Drive or another cloud, not on this Mac ("
+            + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+            + " in all). Each is read once, for its thumbnail and prompt; the thumbnails stay when the cloud"
+            + " frees the space again. New online-only images in this library are downloaded too, until you"
+            + " turn this off in the library’s menu."
+    }
+}
+
+/// "1,240 online only" in the status bar: files in the cloud the scan left unread. A click asks
+/// whether to download and read them.
+struct OnlineOnlyKey: View {
+    let model: LibraryModel
+
+    var body: some View {
+        let n = model.counts.thumbnailsOnlineOnly
+        Button { model.askToDownloadOnlineOnly() } label: {
+            HStack(spacing: DS.Space.iconGap) {
+                Image(systemName: "icloud").dsIcon(DS.Size.iconSmall)
+                Text("\(n.formatted()) online only").dsText(.label)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(model.downloadsOnlineOnly
+              ? "Online only, waiting to be downloaded (is the Mac offline?). Click to try again."
+              : "Kept in the cloud, not on this Mac: listed but not read, so nothing is downloaded. Click to download and read them.")
     }
 }

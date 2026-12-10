@@ -319,6 +319,12 @@ decorate. Tokens are in `DS.Motion`.
   them in `thumbnailFade` (0.18 s, ease-out: shorter than the reflow, it happens far more often) when the
   cell has waited longer: a first scan, a cold start. Never while the grid scrolls faster than
   `fastScroll` (1 500 pt/s). Numbers and reasons in `docs/MILESTONES.md` ("Thumbnails").
+- **Online-only file** (2026-12-10): its empty cell shows a line cloud (SF `icloud`, `iconRow` size,
+  `Palette.cloudGlyph`, quieter than secondary text) in the middle, on the `cellPlaceholder` grey. It is
+  in an empty cell only, so it never covers a picture, and it goes as soon as the thumbnail comes. No
+  motion: nothing happens until the user opens the file. The status bar says "N online only" (a plain
+  label key with the same cloud), and the inspector says why there is no preview, with a `.key`
+  Download button.
 - **Sidebar hover and selection**: `quick` (0.12 s).
 - **Charts**: the gauge sweeps to its value in `gauge` (0.45 s, ease-out; it was 1.2 s), the line
   draws in 1.3 s and the bars fill in 0.9 s, once, when the summary appears; never again when the

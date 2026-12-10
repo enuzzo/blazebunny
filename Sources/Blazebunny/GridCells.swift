@@ -49,6 +49,8 @@ final class ThumbCell: NSCollectionViewItem {
     /// The thumbnail's colours, under the image, shown while the image is on its way.
     private let placeholderLayer = CALayer()
     private let badge = NSImageView()
+    /// A cloud in the middle of an empty cell: the file is online-only and has no thumbnail yet.
+    private let cloudLayer = CALayer()
     private var source: ItemSource?
     private(set) var isEmpty = true
     /// How much detail the image on show has; nil while the cell is empty.
@@ -86,6 +88,10 @@ final class ThumbCell: NSCollectionViewItem {
         placeholderLayer.isHidden = true
         v.layer?.addSublayer(placeholderLayer)
         v.layer?.addSublayer(imageLayer)
+        cloudLayer.contentsGravity = .center
+        cloudLayer.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "hidden": NSNull()]
+        cloudLayer.isHidden = true
+        v.layer?.addSublayer(cloudLayer)
         v.onLayout = { [weak self] bounds in self?.layoutImage(in: bounds) }
         badge.translatesAutoresizingMaskIntoConstraints = false
         badge.contentTintColor = .white
@@ -119,6 +125,7 @@ final class ThumbCell: NSCollectionViewItem {
         imageLayer.removeAnimation(forKey: "arrive")
         imageLayer.contents = image
         isEmpty = image == nil
+        if image != nil { showCloud(false) }
         shownDetail = image == nil ? nil : (detail ?? .full)
         guard image != nil else { return }
         guard fade else { showPlaceholder(nil); return }
@@ -151,6 +158,28 @@ final class ThumbCell: NSCollectionViewItem {
         placeholderLayer.isHidden = image == nil
         if image != nil { layoutImage(in: view.bounds) }
     }
+
+    /// Marks the empty cell of an online-only file. Drawn in the cell's own space, never over a picture.
+    func showCloud(_ on: Bool) {
+        let on = on && isEmpty
+        cellView.inCloud = on
+        guard cloudLayer.isHidden == on else { return }
+        if on, cloudLayer.contents == nil {
+            cloudLayer.contents = Self.cloudImage
+            cloudLayer.contentsScale = 2
+        }
+        cloudLayer.isHidden = !on
+    }
+
+    /// Drawn once: a quiet line cloud, the size of a row icon.
+    private static let cloudImage: CGImage? = {
+        let config = NSImage.SymbolConfiguration(pointSize: DS.Size.iconRow, weight: .regular)
+            .applying(.init(paletteColors: [DS.Palette.cloudGlyph]))
+        guard let symbol = NSImage(systemSymbolName: "icloud", accessibilityDescription: nil)?.withSymbolConfiguration(config) else { return nil }
+        var rect = CGRect(origin: .zero, size: symbol.size)
+        let scaled = NSImage(size: symbol.size, flipped: false) { r in symbol.draw(in: r); return true }
+        return scaled.cgImage(forProposedRect: &rect, context: nil, hints: [.ctm: AffineTransform(scale: 2)])
+    }()
 
     /// Where the colours are drawn and which part of them (nil while there are none); read by tests.
     var placeholderArea: (frame: CGRect, part: CGRect)? {
@@ -186,6 +215,7 @@ final class ThumbCell: NSCollectionViewItem {
 
     /// The image fills the cell; when selected it insets inside an accent ring.
     func layoutImage(in bounds: NSRect) {
+        cloudLayer.frame = bounds
         let inset = isSelected ? DS.Size.selectionInset : 0
         let frame = bounds.insetBy(dx: inset, dy: inset)
         imageLayer.frame = frame
@@ -227,6 +257,7 @@ final class ThumbCell: NSCollectionViewItem {
         view.layer?.removeAllAnimations()
         show(nil)
         showPlaceholder(nil)
+        showCloud(false)
         aspect = nil
         itemID = -1
     }
@@ -237,6 +268,7 @@ final class CellView: NSView, NSViewToolTipOwner {
     var onLayout: ((NSRect) -> Void)?
     var name: Substring = ""
     var sourceTitle: String?
+    var inCloud = false
     private var toolTipBounds = NSRect.zero
 
     override func layout() {
@@ -250,10 +282,13 @@ final class CellView: NSView, NSViewToolTipOwner {
     }
 
     func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
-        String(name)
+        inCloud ? "\(name)\nOnline only: opening it downloads it" : String(name)
     }
 
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .image }
-    override func accessibilityLabel() -> String? { sourceTitle.map { "\(name), \($0)" } ?? String(name) }
+    override func accessibilityLabel() -> String? {
+        let label = sourceTitle.map { "\(name), \($0)" } ?? String(name)
+        return inCloud ? label + ", online only" : label
+    }
 }

@@ -10,6 +10,8 @@ struct GridView: NSViewRepresentable {
     /// The grid's data is `model.grid`; only its revision is passed, so SwiftUI compares one number
     /// to know whether the grid changed, not a hundred thousand items.
     let revision: Int
+    /// Changes when the set of online-only items does: the cells on screen draw or drop their cloud.
+    let cloudRevision: Int
     let cellSize: Double
     let fill: Bool
 
@@ -93,6 +95,10 @@ struct GridView: NSViewRepresentable {
                 }
             }
         }
+        if c.cloudRevision != cloudRevision {
+            c.cloudRevision = cloudRevision
+            c.refreshVisible()
+        }
         // After the data, so a new library is laid out at the new size without a glide.
         c.setTargetSize(cellSize)
     }
@@ -101,6 +107,7 @@ struct GridView: NSViewRepresentable {
     final class Coordinator: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegate {
         let model: LibraryModel
         var snapshot = GridSnapshot()
+        var cloudRevision = 0
         var fill = true
         weak var collectionView: NSCollectionView?
         var layout: JustifiedFlowLayout? { collectionView?.collectionViewLayout as? JustifiedFlowLayout }
@@ -173,6 +180,7 @@ struct GridView: NSViewRepresentable {
                 cell.show(lesser.image, detail: lesser.detail)
             } else {
                 cell.show(nil)
+                cell.showCloud(item.thumbnail == nil && model.onlineOnlyIDs.contains(item.id))
                 let placeholder = thumbnails.placeholder(for: item.id)
                 cell.showPlaceholder(placeholder)
                 waitsOnColours = true
@@ -266,11 +274,19 @@ struct GridView: NSViewRepresentable {
             }
         }
 
-        /// The items were read again in the same order: fill the cells that were still empty.
+        /// The items were read again in the same order: fill the cells that were still empty, and give
+        /// the others what the new rows say about them (a source read after the thumbnail came, or a cloud
+        /// that went). A full cell keeps its image: only its badge, label and shape follow.
         func refreshVisible() {
             guard let cv = collectionView else { return }
-            for case let cell as ThumbCell in cv.visibleItems() where cell.isEmpty {
-                if let path = cv.indexPath(for: cell), let item = snapshot.item(at: path) { configure(cell, item: item) }
+            for case let cell as ThumbCell in cv.visibleItems() {
+                guard let path = cv.indexPath(for: cell), let item = snapshot.item(at: path) else { continue }
+                if cell.isEmpty {
+                    configure(cell, item: item)
+                } else if cell.itemID == item.id {
+                    cell.describe(name: item.fileName, source: item.source)
+                    cell.aspect = Self.aspect(of: item)
+                }
             }
         }
 

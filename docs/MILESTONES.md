@@ -796,8 +796,35 @@ Both are within the noise of the machine: nothing is faster or slower.
 
 Found and left (not broken enough, or a decision for the owner):
 
-- [ ] **Online-only (dataless) files.** The scanner opens every file, so scanning a folder kept in
-      iCloud Drive or Dropbox downloads all of it. To decide: skip them (and say so), or keep reading.
+- [x] **Online-only (dataless) files.** The scanner opened every file, so scanning a folder kept in
+      iCloud Drive or Dropbox downloaded all of it. Done 2026-12-10 (owner: "do what the user naturally
+      expects"): a browser does not download the cloud behind the user's back.
+      - The listing marks a file whose `lstat` has `SF_DATALESS` (`OnlineOnly`), which reads no contents.
+        It is indexed with name, size and date; its metadata and thumbnail wait (state 4, `holdOnline`).
+        A file read before the cloud freed it keeps what was read.
+      - The grid draws a quiet cloud in its empty cell (tooltip and VoiceOver say "online only"); the
+        status bar says "N online only".
+      - Opening one (the viewer, Open in Default App) downloads it, as the Finder does, and it is read at
+        once, thumbnail first. The inspector has a Download key for one image. Selecting, arrowing and the
+        viewer's look-ahead never download.
+      - Downloading all of them is an explicit choice per library: a click on "N online only" asks, with
+        the count and the size; the library's menu turns it off again.
+      - Checked on real iCloud Drive with generated images evicted by `brctl evict`: after a scan the
+        files are still dataless; after the choice they are downloaded and read.
+      - Cost: one `lstat` per file in the listing, about 1 µs (3 700 files in 3 to 5 ms; 100 000 about
+        0.1 s, off the main thread). `bbbench` on 3 000 generated PNGs: listing 0.1 s, as before.
+      - Fable review, same day, fixed: turning the download off now restarts a running scan (it kept
+        downloading to the end); quick on/off changes are written in order; a download in flight no
+        longer stays "Downloading…" after a library switch (ids repeat across libraries); the viewer
+        downloads the image it rests on after 150 ms, not every image arrowed through, and downloads
+        wait on their own queue, not the cooperative pool; a file read before it went to the cloud
+        is downloaded when opened but no longer starts a rescan for nothing; a file due a new read
+        (detection update) that goes to the cloud waits in its own state (5) and is due again once
+        downloaded, instead of losing the update; held files no longer count as read in the lap.
+      - Left: the viewer and the inspector check `lstat` on the main thread for the image shown and its
+        neighbours (at most six per step, microseconds on a local disk; a stalled network share could
+        hold it).
+      - Tests: `OnlineOnlyTests` (7).
 - [ ] Libraries left by the first bug above may still be in `Application Support/Blazebunny/Libraries`
       (a second copy of an index and its thumbnails). Nothing deletes them; the same job as "delete the
       index of a forgotten library" above.

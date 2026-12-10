@@ -146,7 +146,7 @@ public enum AllMetadata {
 
     // MARK: - Groups
 
-    static func fileGroup(_ url: URL) -> MetadataGroup {
+    public static func fileGroup(_ url: URL) -> MetadataGroup {
         var name = MetadataField(label: "Name", value: url.lastPathComponent, key: "name")
         name.shownAbove = true
         var f = [name]

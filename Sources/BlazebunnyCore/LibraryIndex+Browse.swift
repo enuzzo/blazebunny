@@ -222,6 +222,8 @@ extension LibraryIndex {
 
     public struct Counts: Sendable, Equatable {
         public var total = 0, metadataDone = 0, metadataFailed = 0, thumbnailsDone = 0, thumbnailsFailed = 0, withPrompt = 0
+        /// Files left unread because their contents are in the cloud (`LibraryIndex.onlineOnly`).
+        public var metadataOnlineOnly = 0, thumbnailsOnlineOnly = 0
         public init() {}
     }
 
@@ -232,10 +234,20 @@ extension LibraryIndex {
             try db.query("SELECT meta_state, count(*) FROM items GROUP BY meta_state") { r in
                 let n = Int(r.int(1))
                 c.total += n
-                if r.int(0) == 1 { c.metadataDone = n } else if r.int(0) == 2 { c.metadataFailed = n }
+                switch r.int(0) {
+                case 1: c.metadataDone = n
+                case 2: c.metadataFailed = n
+                case Self.onlineOnly, Self.dueAgainHeld: c.metadataOnlineOnly += n
+                default: break
+                }
             }
             try db.query("SELECT thumb_state, count(*) FROM items GROUP BY thumb_state") { r in
-                if r.int(0) == 1 { c.thumbnailsDone = Int(r.int(1)) } else if r.int(0) == 2 { c.thumbnailsFailed = Int(r.int(1)) }
+                switch r.int(0) {
+                case 1: c.thumbnailsDone = Int(r.int(1))
+                case 2: c.thumbnailsFailed = Int(r.int(1))
+                case Self.onlineOnly: c.thumbnailsOnlineOnly = Int(r.int(1))
+                default: break
+                }
             }
             try db.query("SELECT coalesce(sum(\(Self.hasPromptExpr)), 0) FROM items INDEXED BY items_browse") { c.withPrompt = Int($0.int(0)) }
             return c
@@ -250,12 +262,12 @@ extension LibraryIndex {
             var d: ItemDetail?
             try db.query("""
             SELECT id, rel_path, kind, file_size, file_mtime, meta_state, width, height, created_at, created_source,
-                   author, prompt_raw, xmp, source, camera_json, generator_json FROM items WHERE id = ?
+                   author, prompt_raw, xmp, source, camera_json, generator_json, thumb_state FROM items WHERE id = ?
             """, [id]) { r in
                 let state = r.int(5)
                 var meta: ItemMetadata?
                 // Read, or read and due a new read: what was stored shows until then.
-                if state == 1 || state == Int64(Self.metaDueAgain) {
+                if state == 1 || state == Int64(Self.metaDueAgain) || state == Self.dueAgainHeld {
                     meta = ItemMetadata(width: r.intOrNil(6), height: r.intOrNil(7),
                                         createdAt: r.double(8).map { Date(timeIntervalSince1970: $0) },
                                         createdSource: CreatedSource(rawValue: r.string(9) ?? "") ?? .file,
@@ -265,7 +277,9 @@ extension LibraryIndex {
                                         generator: r.string(15).flatMap { try? dec.decode(GeneratorInfo.self, from: Data($0.utf8)) })
                 }
                 d = ItemDetail(id: r.int(0), relPath: r.string(1)!, kind: ItemKind(rawValue: r.string(2)!) ?? .other,
-                               size: r.int(3), mtime: r.double(4) ?? 0, metadata: meta, metadataFailed: state == 2)
+                               size: r.int(3), mtime: r.double(4) ?? 0, metadata: meta, metadataFailed: state == 2,
+                               // Either part waiting counts: the grid's cloud follows the thumbnail.
+                               isOnlineOnly: state == Self.onlineOnly || state == Self.dueAgainHeld || r.int(16) == Self.onlineOnly)
             }
             return d
         }

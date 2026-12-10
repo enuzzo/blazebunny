@@ -70,6 +70,21 @@ final class LibraryModel {
     @ObservationIgnored var scrolledPoints: Double = 0
 
     @ObservationIgnored let thumbnails = ThumbnailLoader()
+    /// Items whose thumbnail waits because the file is online-only (iCloud, Dropbox…): the grid draws
+    /// a cloud for them. Read with the counts, off the main thread.
+    @ObservationIgnored var onlineOnlyIDs: Set<Int64> = [] { didSet { onlineOnlyRevision += 1 } }
+    /// Bumped when `onlineOnlyIDs` changes; the grid watches this one number, not the set.
+    private(set) var onlineOnlyRevision = 0
+    /// Whether this library downloads its online-only files to read them (the user's choice).
+    var downloadsOnlineOnly = false
+    /// The question before downloading them all: how many, and how much.
+    var onlineOnlyPrompt: OnlineOnlyPrompt?
+    /// Files being downloaded because the user opened or asked for them.
+    var fetching: Set<Int64> = []
+    /// The last change of `downloadsOnlineOnly` being written: changes are written in order.
+    @ObservationIgnored var downloadSettingTask: Task<Void, Never>?
+    /// The viewer's download of the image it rests on, waiting for the arrowing to stop.
+    @ObservationIgnored var viewerFetchTask: Task<Void, Never>?
     @ObservationIgnored private var scanner: FolderScanner?
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     /// `elapsed` of the newest scan report applied, to drop one that arrives late.
@@ -231,6 +246,9 @@ final class LibraryModel {
         sidebarSelection = nil
         folderTree = FolderTree()
         expandedFolders = []
+        onlineOnlyIDs = []
+        fetching = []
+        viewerFetchTask?.cancel()
         resetFlightLog()
     }
 
@@ -297,6 +315,10 @@ final class LibraryModel {
             Perf.launchMark("libraryOpened")
             library = lib
             thumbnails.library = lib
+            onlineOnlyIDs = []
+            fetching = []
+            // One row of the library's settings table.
+            downloadsOnlineOnly = (try? lib.index.downloadsOnlineOnly()) ?? false
             savedSearches = (try? lib.index.savedSearches()) ?? []
         } catch {
             errorMessage = "Could not open the library: \(error.localizedDescription)"
@@ -618,6 +640,7 @@ final class LibraryModel {
         var tree: FolderTree?
         var sources: [ItemSource: Int]?
         var created: Date?
+        var onlineOnly: Set<Int64>?
     }
 
     /// Reloads what the grid shows. Everything is read and prepared off the main thread, starting at
@@ -636,6 +659,7 @@ final class LibraryModel {
         let view = viewSerial
         let doRefresh = pendingRefresh
         let previous = grid
+        let previousCloud = onlineOnlyIDs
         let asked = Perf.now()
         Perf.signposter.emitEvent("reload.asked")
         // Only the first page of a view is worth showing early: a refresh of the same view keeps its rows.
@@ -667,6 +691,10 @@ final class LibraryModel {
             if q.filter.sources.isEmpty { loaded.sources = (loaded.snapshot ?? shown).sourceCounts() }
             if doRefresh {
                 loaded.counts = try? index.counts()
+                // Read only when some wait: a library on a local disk asks nothing more.
+                let cloud = (loaded.counts?.thumbnailsOnlineOnly ?? 0) > 0 ? (try? index.onlineOnlyIDs()) ?? [] : []
+                // Compared here, off the main thread: only a change reaches the grid.
+                if cloud != previousCloud { loaded.onlineOnly = cloud }
                 loaded.tree = (try? index.directoryTree()).map(FolderTree.init)
                 loaded.created = (try? index.createdAt()) ?? nil
             }
@@ -697,6 +725,7 @@ final class LibraryModel {
         if scanIsOver { thumbnails.itemsReloaded() }
         // An image selected before its metadata was read would stay on "Reading metadata…".
         if let d = detail, d.metadata == nil, !d.metadataFailed { detail = try? lib.index.detail(id: d.id) }
+        if let ids = loaded.onlineOnly { onlineOnlyIDs = ids }
         if let counts = loaded.counts, counts != self.counts { self.counts = counts }
         if let tree = loaded.tree, tree != folderTree { folderTree = tree }
         if refreshed, loaded.created != libraryCreatedAt { libraryCreatedAt = loaded.created }
@@ -801,14 +830,20 @@ final class LibraryModel {
             ? PreviewDecoder.neighbours(of: position, count: grid.items.count, direction: direction, ahead: 3, behind: 2)
             : PreviewDecoder.neighbours(of: position, count: grid.items.count, direction: direction)
         let isVideo = ItemKind(pathExtension: (item.relPath as NSString).pathExtension).isVideo
+        // A file in the cloud is downloaded only when it is opened (the viewer, Open), as in the Finder:
+        // selecting it shows its thumbnail, and the viewer never fetches its neighbours ahead.
+        // One `lstat` each, which reads no contents.
+        let inCloud = OnlineOnly.check(request.url)
         let neighbours = around.compactMap { p -> PreviewModel.Request? in
-            guard !ItemKind(pathExtension: (grid.items[p].relPath as NSString).pathExtension).isVideo else { return nil }
-            return previewRequest(at: p)
+            guard !ItemKind(pathExtension: (grid.items[p].relPath as NSString).pathExtension).isVideo,
+                  let r = previewRequest(at: p), !OnlineOnly.check(r.url) else { return nil }
+            return r
         }
+        if inCloud, viewerOpen, isOnline { fetchWhenSettled(id) }
         let location = thumbnails.location(for: item)
         let atHand = thumbnails.best(id)
         (viewerOpen ? viewerPreview : preview).show(request, thumbnail: atHand?.image, thumbnailIsWhole: atHand?.detail != .small,
-                     decodeOriginal: isOnline && !isVideo, neighbours: neighbours,
+                     decodeOriginal: isOnline && !isVideo && (!inCloud || viewerOpen), neighbours: neighbours,
                      loadThumbnail: location.map { loc in { [thumbnails] done in thumbnails.load(id, at: loc, completion: done) } })
     }
 
@@ -871,6 +906,8 @@ final class LibraryModel {
         // The selection, not the inspector's detail: that one may be a step behind while arrowing.
         guard isOnline, let url = selectedURLs().last else { NSSound.beep(); return }
         NSWorkspace.shared.open(url)
+        // Opened, it is downloaded: read it too, so it gets its thumbnail and prompt.
+        if let id = selection.last, OnlineOnly.check(url) { fetchFromCloud(id) }
     }
 }
 

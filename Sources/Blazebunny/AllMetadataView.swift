@@ -12,15 +12,18 @@ struct AllMetadataSection: View {
     let url: URL?
     let kind: ItemKind
     let online: Bool
+    /// The file is being downloaded: when that ends, it is read again.
+    var fetching = false
     /// The tint of the image's source, for the groups about where it comes from.
     let sourceTint: Color?
 
-    @State private var loaded: (key: Key, groups: [MetadataGroup])?
+    @State private var loaded: (key: Key, groups: [MetadataGroup], inCloud: Bool)?
     @AppStorage("inspector.allMetadata.collapsed") private var collapsedRaw = ""
     @State private var copied: String?
 
     private var groups: [MetadataGroup]? { loaded?.key == key ? loaded?.groups : nil }
-    private var key: Key { Key(id: itemID, mtime: mtime, online: online) }
+    private var key: Key { Key(id: itemID, mtime: mtime, online: online, fetching: fetching) }
+    private var inCloud: Bool { loaded?.key == key && loaded?.inCloud == true }
     private var collapsed: Set<String> { Set(collapsedRaw.split(separator: "\u{1F}").map(String.init)) }
 
     var body: some View {
@@ -41,6 +44,10 @@ struct AllMetadataSection: View {
                 Text("The disk is not connected, so only what the index holds is shown above.")
                     .dsText(.meta).foregroundStyle(.secondary)
             } else if let groups {
+                if inCloud {
+                    Text("Online only: the file’s own metadata is read once it is on this Mac.")
+                        .dsText(.meta).foregroundStyle(.secondary)
+                }
                 ForEach(groups) { g in
                     MetadataGroupView(group: g, tint: tint(g.kind), collapsed: collapsed.contains(g.title),
                                       copied: copied, toggle: { toggle(g.title) }, copy: copy, copyAll: { copy("all", AllMetadata.text(groups)) })
@@ -57,13 +64,16 @@ struct AllMetadataSection: View {
             try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled else { return }
             let kind = kind
-            let read = await Task.detached(priority: .userInitiated) { AllMetadata.read(url: url, kind: kind) }.value
+            // A file in the cloud is not opened (that would download it): what the file system says only.
+            let read = await Task.detached(priority: .userInitiated) { () -> (groups: [MetadataGroup], inCloud: Bool) in
+                OnlineOnly.check(url) ? ([AllMetadata.fileGroup(url)], true) : (AllMetadata.read(url: url, kind: kind), false)
+            }.value
             guard !Task.isCancelled else { return }
-            loaded = (key, read)
+            loaded = (key, read.groups, read.inCloud)
         }
     }
 
-    private struct Key: Equatable { let id: Int64; let mtime: Double; let online: Bool }
+    private struct Key: Equatable { let id: Int64; let mtime: Double; let online: Bool; let fetching: Bool }
 
     /// Tints by meaning only: where the image comes from, and the location rose. The rest stays grey.
     func tint(_ kind: MetadataGroup.Kind) -> Color? {

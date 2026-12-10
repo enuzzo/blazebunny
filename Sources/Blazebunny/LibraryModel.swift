@@ -681,12 +681,15 @@ final class LibraryModel {
     private func publish(_ loaded: Loaded, serial: Int, library lib: Library, partial: Bool, refreshed: Bool = false,
                          scanIsOver: Bool = false, asked: UInt64) {
         guard serial == reloadSerial, library === lib else { return }
+        // Where the viewer's image was, in case the reload no longer has it.
+        let viewerPosition = viewerOpen ? selection.last.flatMap { grid.position(ofID: $0) } : nil
         if let snapshot = loaded.snapshot { grid = snapshot }
         if isPartialPage != partial { isPartialPage = partial }
         if partial {
             Perf.log("reload.firstPage", Perf.ms(since: asked))
             return
         }
+        dropVanishedSelection(viewerPosition: viewerPosition)
         Perf.log("reload.complete", Perf.ms(since: asked))
         Perf.signposter.emitEvent("reload.complete")
         if !grid.items.isEmpty { Perf.launchMark("firstItems") }
@@ -705,6 +708,25 @@ final class LibraryModel {
             thumbnails.backfillPlaceholders()
             if isOnline { startScan() }
         }
+    }
+
+    /// Images that a scan removed (or that left the view) leave the selection, so the inspector and the
+    /// viewer never show something the grid no longer has. The viewer moves on to the image now in the
+    /// same place, and closes when nothing is left.
+    private func dropVanishedSelection(viewerPosition: Int?) {
+        guard !selection.isEmpty else { return }
+        let kept = selection.filter { grid.position(ofID: $0) != nil }
+        guard kept.count != selection.count else { return }
+        if viewerOpen, kept.isEmpty {
+            if let p = viewerPosition, !grid.items.isEmpty {
+                selection = [grid.items[min(p, grid.items.count - 1)].id]
+            } else {
+                selection = []
+                closeViewer()
+            }
+            return
+        }
+        selection = kept
     }
 
     /// Reads the summary for the current view. Only called while the inspector shows it.

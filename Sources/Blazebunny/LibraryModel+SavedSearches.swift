@@ -38,7 +38,8 @@ extension LibraryModel {
         guard let lib = library else { return }
         try? lib.index.deleteSavedSearch(id: id)
         savedSearches.removeAll { $0.id == id }
-        if sidebarSelection == .saved(id), let p = currentPath { sidebarSelection = .library(p) }
+        // Showing it, the view goes back to the whole library, its filters with it.
+        if sidebarSelection == .saved(id), let p = currentPath { selectSidebar(.library(p)) }
     }
 
     func moveSavedSearches(in folder: String?, from: IndexSet, to: Int) {

@@ -139,12 +139,27 @@ the transitions of the bar and strip, a viewer opened from a window on the secon
 
 ## M7: full-metadata inspector
 
-- [ ] Show 100% of the metadata that can be shown for each image: every single small
+- [x] Show 100% of the metadata that can be shown for each image: every single small
       piece of information (EXIF, TIFF, GPS, IPTC, XMP, maker notes, PNG chunks, file info).
-- [ ] Laid out beautifully, grouped, with purpose-made line icons (not filled) from a free
-      library, and clean, clearly distinguishable colours (no rainbow).
-- [ ] Everything shown in the sidebar (EXIF and all other data) can be copied: all of it
-      or part of it (a row, a group, everything).
+      Done 2026-12-10 (`AllMetadata.swift`): an "All metadata" section at the bottom of the inspector,
+      read from the file for the image the selection rests on (150 ms, off the main thread, nothing
+      stored in the index). Groups: File, Image, Content Credentials (what the store names: tool,
+      software, actions, source type, signer; never verified), PNG text, EXIF, EXIF lens and body, TIFF,
+      Location (coordinates in one row), IPTC, XMP (only what it adds: ImageIO echoes EXIF, TIFF and
+      IPTC as XMP), maker notes per maker, then any other dictionary ImageIO has (JFIF, PNG, GIF…).
+      Values in words where they are codes (exposure program, flash, metering, sRGB intent, IPTC source
+      types…), with units (1/250 s, f/2.8, 35 mm, ISO 200, -0.7 EV, 273.5 m), dates as 2024-05-01; a
+      value an earlier group already shows is not repeated.
+- [x] Laid out grouped, each group foldable (remembered) and long ones showing their first 8 rows and
+      "Show all". Icons: SF Symbols in their line forms, like the rest of the app, not a bundled library
+      (owner to decide whether a Lucide set is wanted instead). Tints by meaning only: the camera's
+      cyan on EXIF, the location rose on Location (as reserved), the image's source tint on Content
+      Credentials and PNG text; every other group grey.
+- [x] Everything can be copied: a row (the key on hover, or the context menu: value or "label: value"),
+      a group (the key in its header), everything ("Copy All"), as plain text, one "label: value" line
+      per field under each group's title.
+- [ ] To decide (owner): the inspector's own File section and the File group repeat name and size;
+      whether the section should start folded on small screens.
 
 ## M8: comparer and saved selections
 
@@ -157,15 +172,39 @@ the transitions of the bar and strip, a viewer opened from a window on the secon
 
 ## M9: more generators detected and laid out
 
-- [ ] Find which flags GPT/ChatGPT, Gemini and others embed so they can be detected and
+- [x] Find which flags GPT/ChatGPT, Gemini and others embed so they can be detected and
       laid out (research done: see roadmap item 7). OpenAI: C2PA in PNG `caBX`
       (strings `OpenAI`, `ChatGPT`, `GPT-4o`). Google: C2PA from `Google LLC`, IPTC credit
       "Made with Google AI". Firefly and Flux: C2PA, strings unpublished.
-- [ ] Implement: walk PNG chunks and JPEG APP11 segments, byte-search issuer strings;
-      Midjourney and Stable Diffusion rules stay first; labels say "looks like";
-      SynthID is not detectable.
-- [ ] Add sources (OpenAI, Google, and others as confirmed) to the Source filter, the
-      grid glyphs and the inspector.
+- [x] Implement (2026-12-10, `ContentCredentials.swift`): the C2PA store is read where each format
+      keeps it (PNG `caBX` before the first IDAT, JPEG APP11 segments joined in order, the WebP `C2PA`
+      chunk; at most 8 MB) and byte-searched for names. Midjourney and Stable Diffusion rules stay first;
+      then the credentials; then camera and screenshot, because an AI edit of a photo keeps the camera's
+      EXIF (its camera data still shows in the inspector). A known issuer counts only with an AI mark
+      (IPTC `trainedAlgorithmicMedia` or its composite): a Pixel signs every photo as `Google LLC`. Names
+      only AI tools carry (OpenAI, ChatGPT, Firefly) are enough alone. An AI mark from a tool we do not
+      name gives "Other AI", only with a store (an XMP mark alone is what Midjourney's downloads carry).
+      The inspector says "Looks like OpenAI" and its help says the data is read, not verified. SynthID
+      and other invisible watermarks cannot be read this way.
+- [x] Sources OpenAI, Google AI, Firefly and Other AI in the Source filter, the grid glyphs (generic
+      symbols, never a company's mark), the inspector, the summary and the Generated view, with four
+      tints on free hues (`docs/DESIGN-SYSTEM.md`).
+- [x] Libraries indexed before: once per library (`detection_version` 2), the scan sends back to
+      "metadata pending" only the images whose source may read differently now (no prompt and no
+      source, Midjourney by its XMP mark only, photos of phones that sign C2PA or with a C2PA or AI mark
+      in their XMP, PNGs that failed); their thumbnails stay.
+
+Measured (2026-12-10):
+
+| What | Before | After |
+| --- | --- | --- |
+| Metadata pass, 3 000 generated images (2 000 JPEG, 1 000 PNG, 102 MB), 12 at once, warm cache (`bbbench --no-thumbs`, 8 rounds each, median) | about 9 000 files/s (5 300 to 10 200) | about 8 400 files/s (7 000 to 10 500): within the noise |
+| Queue the re-read, 100k rows, once per library, in the scan (`bbscopebench`) | – | 81 ms |
+| Open the index, 100k rows (`bbscopebench`) | 0.22 ms | 0.22 ms |
+
+A JPEG is now opened twice (ImageIO, then a 64 KB read for APP11); the pages are already in memory from
+the first read, which is why it does not show. Tests: `ContentCredentialsTests` (stores made up in code,
+shaped like JUMBF, never from a real image), `DetectionUpdateTests`.
 
 ## Review round 1 (Opus, code + performance, 2026-11-17)
 
@@ -761,13 +800,20 @@ Found and left (not broken enough, or a decision for the owner):
       (a second copy of an index and its thumbnails). Nothing deletes them; the same job as "delete the
       index of a forgotten library" above.
 - [ ] A file that failed once (metadata or thumbnail) is not tried again until its size or date changes.
-- [ ] A PNG with a chunk of 16 MB or more before its image data is recorded as failed (no size, no
-      date); a PNG with many large chunks before the image data is read through to them.
-- [ ] `Library.init` opens the index (and runs a migration, if one is due) on the main thread when a
-      library is selected.
-- [ ] While the viewer is open, a scan that removes the image on screen leaves it there with no title.
-- [ ] Deleting the selected saved search selects the library but keeps the search's filters.
-- [ ] The app's tests can fail when the Mac is short of memory: three `ThumbnailLoaderTests` expect a
+- [x] A PNG with a chunk of 16 MB or more before its image data is recorded as failed (no size, no
+      date); a PNG with many large chunks before the image data is read through to them. Fixed
+      2026-12-10: the walker (`ByteWindow`) jumps over the chunks it does not need with a seek, reads
+      text chunks up to 16 MB and skips larger ones; PNGs that failed are read again once (M9).
+- [x] `Library.init` opens the index (and runs a migration, if one is due) on the main thread when a
+      library is selected. Measured 2026-12-10 (`bbscopebench`, 100k rows): opening takes 0.22 ms, so it
+      stays. Rule kept from here on: no heavy migration at open; work that walks every row (such as the
+      M9 re-read) runs in the scan, off the main thread.
+- [x] While the viewer is open, a scan that removes the image on screen leaves it there with no title.
+      Fixed 2026-12-10: the viewer moves to the image now at that place (closes on an empty grid), and a
+      selection loses the images a scan removed (`BugPassModelTests`).
+- [x] Deleting the selected saved search selects the library but keeps the search's filters. Fixed
+      2026-12-10: it selects the library through `selectSidebar`, which resets the query.
+- [x] (Done in 67bf9b7: the tests ask the loader again.) The app's tests can fail when the Mac is short of memory: three `ThumbnailLoaderTests` expect a
       thumbnail to still be in the loader's `NSCache` right after it was loaded, and `NSCache` empties
       itself when the system reports memory pressure (seen in 9 runs of 100 with the pressure level at
       "warn" and 50 GB of swap in use, in none of 90 once it was back to normal). Not a fault of the
@@ -919,6 +965,34 @@ sleeping one (`DS.Palette.dotSmoke`); the picture and the carrot were redrawn at
   the work of the worst frame (every slot revealed, 2,661 lit dots) 0.21 ms on the main thread.
 - Tests: `BunnyFieldTests` (every sprite 20 x 20 in the legend's inks, every pose of the pool drawn,
   a still field does not move).
+
+## Review round 4: M7, M9 and the bug pass (Fable, 2026-12-10)
+
+Fixed:
+- [x] XMP lists of structures (`xmpMM:History`) gave every element the same key, so rows shared ids:
+      elements are numbered now.
+- [x] An XMP value was dropped when any group had the same value (a rating of 3 under the EXIF file
+      source 3): only values the echoed groups (EXIF, TIFF, Location, IPTC) show, and only values that
+      say something on their own, are dropped.
+- [x] Tool names were searched in the whole XMP packet, so a prompt naming "Gemini" made an image Google
+      AI: only the credit fields (`photoshop:Credit`, `xmp:CreatorTool`, the digital source type) and
+      the C2PA store are searched.
+- [x] Rows queued by the detection update showed "reading" until read again, and a failed re-read
+      erased their source: they get their own state (3, "due a new read") that keeps showing what was
+      stored, and a failed re-read keeps it. The update runs only when the folder is reachable.
+- [x] A ComfyUI workflow of hundreds of KB was set whole in a `Text`: values over 2,000 characters
+      show their start and size; copying gives the whole value.
+- [x] A 0/0 rational (NaN) would trap: guarded.
+- [x] An AI edit of a photo (Magic Editor, Generative Fill) became Google AI or Firefly and left Photos:
+      a photo with a camera stays a photo unless its credentials say it was generated whole, and its
+      caption is never a prompt. The composite type is told apart from "generated".
+- [x] Nits: a name split across two JPEG APP11 segments is found (the repeated JUMBF header goes); the
+      byte window grows by 1 MB at most; the section reads again when the file's date changes and
+      long groups start short for each image; "Show all" is grey (one accent at a time); the summary
+      lists every source; "Other AI" reads "Looks AI-made".
+
+Left as they are: compressed PNG text over 8 MB does not inflate (64 MB output cap; such files have
+not been seen); `dropVanishedSelection` is O(selection) per full reload (a few ms at 100k selected).
 
 ## Themes (owner, 2026-11-17)
 

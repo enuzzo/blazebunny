@@ -7,81 +7,67 @@ public struct PNGTextInfo: Sendable, Equatable {
     public var height: Int
     /// Keyword → value for every tEXt, zTXt and iTXt chunk before the first IDAT.
     public var text: [String: String]
+    /// The C2PA manifest store (Content Credentials) of a `caBX` chunk before the first IDAT, as
+    /// found: only searched for the names of its issuer and tool, never verified.
+    public var c2pa: [UInt8]?
+
+    public init(width: Int, height: Int, text: [String: String], c2pa: [UInt8]? = nil) {
+        self.width = width
+        self.height = height
+        self.text = text
+        self.c2pa = c2pa
+    }
 }
 
-/// Reads PNG text chunks with as few bytes as possible: it starts with a small
-/// read and extends it only when a chunk runs past the window. It stops at the
-/// first IDAT, where image data begins.
+/// Reads PNG text chunks with as few bytes as possible: it starts with a small read, extends it
+/// only when a chunk it needs runs past the window, and jumps over the chunks it does not need
+/// (a large one costs a seek, not a read). It stops at the first IDAT, where image data begins.
 public enum PNGTextReader {
     public enum Error: Swift.Error, Equatable {
         case notPNG
         case truncated
     }
 
-    public enum ParseResult: Equatable {
-        case complete(PNGTextInfo)
-        case needMore(Int)  // total byte count needed
-        case invalid
-    }
-
     static let signature: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+    /// Text chunks are small; a bigger one is skipped (its text would not be shown anyway).
+    static let maxText = 16 << 20
+    /// A C2PA store holds certificates and maybe a small thumbnail: a few hundred KB at most in practice.
+    static let maxC2PA = 8 << 20
 
     /// Reads from the start of `fileHandle`, never past the first IDAT header.
     public static func read(fileHandle: FileHandle, initialWindow: Int = 4096) throws -> PNGTextInfo {
-        try fileHandle.seek(toOffset: 0)
-        var data = try fileHandle.read(upToCount: initialWindow) ?? Data()
-        while true {
-            switch parse(data) {
-            case .complete(let info):
-                return info
-            case .invalid:
-                throw data.count >= 8 && !data.starts(with: signature) ? Error.notPNG : Error.truncated
-            case .needMore(let total):
-                // Grow at least geometrically to keep the number of reads small.
-                let want = max(total, data.count * 2) - data.count
-                guard let more = try fileHandle.read(upToCount: want), !more.isEmpty else {
-                    throw data.starts(with: signature) || data.count < 8 ? Error.truncated : Error.notPNG
-                }
-                data += more
-            }
+        var w = try ByteWindow(handle: fileHandle, window: initialWindow)
+        guard let sig = try w.bytes(at: 0, count: 8) else {
+            // Shorter than a signature: the start of one is a cut PNG, anything else is not a PNG.
+            let head = try w.bytes(at: 0, count: w.size).map(Array.init) ?? []
+            throw signature.starts(with: head) ? Error.truncated : Error.notPNG
         }
-    }
-
-    /// Parses as much as `data` allows.
-    public static func parse(_ data: Data) -> ParseResult {
-        let bytes = [UInt8](data)
-        guard bytes.count >= 8 else { return .needMore(8) }
-        guard Array(bytes[0..<8]) == signature else { return .invalid }
+        guard Array(sig) == signature else { throw Error.notPNG }
         var info = PNGTextInfo(width: 0, height: 0, text: [:])
         var off = 8
         while true {
-            guard off + 8 <= bytes.count else { return .needMore(off + 8) }
-            let length = Int(be32(bytes, off))
-            let type = String(decoding: bytes[(off + 4)..<(off + 8)], as: UTF8.self)
-            if type == "IDAT" || type == "IEND" { return .complete(info) }
-            guard length >= 0, length < 16 << 20 else { return .invalid }  // text chunks are small; 16 MB is generous
-            let end = off + 8 + length + 4
-            // Only text chunks and IHDR need their body; others can be skipped,
-            // but we still need their header to find the next chunk.
-            let needsBody = type == "IHDR" || type == "tEXt" || type == "zTXt" || type == "iTXt"
-            if needsBody {
-                guard end <= bytes.count else { return .needMore(end) }
-                let body = Array(bytes[(off + 8)..<(off + 8 + length)])
+            guard let header = try w.bytes(at: off, count: 8) else { throw Error.truncated }
+            let length = Int(header.be32(0))
+            let type = String(decoding: header.dropFirst(4), as: UTF8.self)
+            if type == "IDAT" || type == "IEND" { return info }
+            // The PNG limit is 2^31 - 1; anything above is not a PNG we can walk.
+            guard length < 1 << 31 else { throw Error.notPNG }
+            let isText = type == "tEXt" || type == "zTXt" || type == "iTXt"
+            if type == "IHDR" || (isText && length <= maxText) || (type == "caBX" && length <= maxC2PA) {
+                guard let body = try w.bytes(at: off + 8, count: length) else { throw Error.truncated }
                 switch type {
                 case "IHDR":
-                    guard body.count >= 8 else { return .invalid }
-                    info.width = Int(be32(body, 0))
-                    info.height = Int(be32(body, 4))
+                    guard body.count >= 8 else { throw Error.truncated }
+                    info.width = Int(body.be32(0))
+                    info.height = Int(body.be32(4))
+                case "caBX":
+                    info.c2pa = Array(body)
                 default:
-                    if let (k, v) = decodeText(type: type, body) { info.text[k] = v }
+                    if let (k, v) = decodeText(type: type, Array(body)) { info.text[k] = v }
                 }
             }
-            off = end
+            off += 8 + length + 4
         }
-    }
-
-    static func be32(_ b: [UInt8], _ o: Int) -> UInt32 {
-        UInt32(b[o]) << 24 | UInt32(b[o + 1]) << 16 | UInt32(b[o + 2]) << 8 | UInt32(b[o + 3])
     }
 
     static func decodeText(type: String, _ body: [UInt8]) -> (String, String)? {

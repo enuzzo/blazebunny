@@ -42,7 +42,7 @@ struct SidebarView: View {
                 Section {
                     ForEach(model.ghosts) { lib in
                         libraryRow(lib)
-                            .sidebarRow(selected: model.sidebarSelection == .library(lib.path))
+                            .sidebarRow(selected: model.sidebarSelection == .library(lib.path), ghost: true)
                             .tag(SidebarItem.library(lib.path))
                             .help("\(lib.path)\n\(GhostText.explanation)")
                             .contextMenu {
@@ -153,15 +153,6 @@ struct SidebarView: View {
                 if lib.isGhost { GhostIcon(size: DS.Size.iconRow, tint: selected ? DS.Tint.ghostInk : DS.Tint.ghost) } else { Image(systemName: "photo.stack") }
             } title: {
                 Text(lib.name)
-            }
-            .overlay {
-                if lib.isGhost {
-                    RoundedRectangle(cornerRadius: DS.Radius.medium, style: .continuous)
-                        .strokeBorder((selected ? DS.Tint.ghostInk : DS.Tint.ghost).opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                        // The same outset as the ivory key (`SidebarRowChrome`), so icon and text get air.
-                        .padding(.horizontal, -DS.Space.s)
-                        .padding(.vertical, 1)
-                }
             }
             // Double click and slow click rename; both are only watched, never intercepted.
             .background {

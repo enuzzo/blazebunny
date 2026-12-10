@@ -33,7 +33,7 @@ struct LibrarySummaryView: View {
                 // A table of one row says nothing a line of the details does not say.
                 if s.sources.count > 1 {
                     block("Sources", note: nil) {
-                        ShareBars(rows: s.sources.prefix(6).map { .init(id: $0.value, name: sourceTitle($0.value), count: $0.count, dot: sourceDot($0.value)) })
+                        ShareBars(rows: s.sources.prefix(ItemSource.allCases.count).map { .init(id: $0.value, name: sourceTitle($0.value), count: $0.count, dot: sourceDot($0.value)) })
                     }
                 }
                 if s.kinds.count > 1 {
@@ -121,12 +121,7 @@ struct LibrarySummaryView: View {
     }
 
     func sourceDot(_ raw: String) -> Color {
-        switch ItemSource(rawValue: raw) {
-        case .midjourney: return DS.Tint.midjourney
-        case .stableDiffusion: return DS.Tint.stableDiffusion
-        case .camera: return DS.Tint.camera
-        default: return DS.Palette.barNeutral
-        }
+        DS.Tint.source(ItemSource(rawValue: raw)) ?? DS.Palette.barNeutral
     }
 
     var hero: some View {

@@ -82,13 +82,15 @@ enum PNGFixture {
         return chunk(c.type, body)
     }
 
+    /// Chunks over 1 MB get a zero CRC: the readers under test never check it, and computing it byte
+    /// by byte in a debug build takes seconds.
     static func chunk(_ type: String, _ body: Data) -> Data {
         var d = Data()
         d += be32(UInt32(body.count))
         let typeBytes = Data(type.utf8)
         d += typeBytes
         d += body
-        d += be32(crc32(typeBytes + body))
+        d += be32(body.count > 1 << 20 ? 0 : crc32(typeBytes + body))
         return d
     }
 

@@ -71,6 +71,8 @@ final class SQLiteDB {
     func run(_ sql: String, _ args: [Any?] = []) throws { try query(sql, args) }
 
     var lastInsertRowID: Int64 { sqlite3_last_insert_rowid(handle) }
+    /// Rows changed by the last INSERT, UPDATE or DELETE.
+    var changes: Int32 { sqlite3_changes(handle) }
 
     func transaction<T>(_ body: () throws -> T) throws -> T {
         try exec("BEGIN IMMEDIATE")

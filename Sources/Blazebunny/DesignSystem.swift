@@ -1,4 +1,5 @@
 import SwiftUI
+import BlazebunnyCore
 import AppKit
 
 /// Blazebunny's design system. Every size, spacing and control style in the
@@ -90,6 +91,8 @@ enum DS {
         /// The selection ring around a thumbnail, and how far the image steps back inside it.
         static let selectionRing: CGFloat = 2
         static let selectionInset: CGFloat = 4
+        /// Air between a ghost row's dashed outline and the key inside it.
+        static let ghostKeyInset: CGFloat = 3
         /// Tallest the inspector's preview image gets, so the details below stay in view.
         static let previewMaxHeight: CGFloat = 300
         /// Icon scale: tiny marks (colour dot, pill chevron), glyphs in popover rows, the ghost in a
@@ -143,6 +146,27 @@ enum DS {
         static let midjourney = Color(red: 0.68, green: 0.72, blue: 1.0)
         static let stableDiffusion = Color(red: 0.557, green: 0.839, blue: 0.627)
         static let camera = Color(red: 0.486, green: 0.812, blue: 0.890)
+        /// The sources read from Content Credentials, on hues no other tint uses (between the camera's
+        /// cyan and Stable Diffusion's green, a lime, an orchid), matched in lightness to the three above.
+        static let openAI = Color(red: 0.498, green: 0.863, blue: 0.769)
+        static let google = Color(red: 0.788, green: 0.886, blue: 0.478)
+        static let firefly = Color(red: 0.898, green: 0.608, blue: 0.910)
+        static let otherAI = Color(red: 0.663, green: 0.706, blue: 0.761)
+
+        /// The tint of an image's source; nil for the sources that carry none (screenshot, unknown).
+        static func source(_ s: ItemSource?) -> Color? {
+            switch s {
+            case .midjourney: return midjourney
+            case .stableDiffusion: return stableDiffusion
+            case .camera: return camera
+            case .openAI: return openAI
+            case .google: return google
+            case .firefly: return firefly
+            case .otherAI: return otherAI
+            case .screenshot, .unknown, nil: return nil
+            }
+        }
+
         /// Location (GPS) group in the metadata inspector: rose #E2ABC6, matched lightness to the others.
         static let location = Color(red: 0.886, green: 0.671, blue: 0.776)
         /// The accent (Ember): the one primary action, the selection ring, the tip of a chart.
@@ -424,6 +448,9 @@ extension EnvironmentValues {
 /// with ink content. The system's grey selection is switched off (`SidebarTableTweaks`).
 struct SidebarRowChrome: ViewModifier {
     var selected: Bool
+    /// A ghost row: its dashed outline takes the key's place, so the key (and the hover) sit inside it,
+    /// with air between, instead of the dashes running over the key's edge.
+    var ghost = false
     @State private var hovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -434,11 +461,23 @@ struct SidebarRowChrome: ViewModifier {
             .environment(\.rowSelected, selected)
             // Content sits flush with the section title; the key is drawn around it, not by padding it.
             .background {
+                let inset = ghost ? DS.Size.ghostKeyInset : 0
                 if selected {
-                    Color.clear.ivoryKey().padding(.horizontal, -DS.Space.s).padding(.vertical, 1)
+                    Color.clear.ivoryKey().padding(.horizontal, -DS.Space.s + inset).padding(.vertical, 1 + inset)
                         .transition(.scale(scale: 0.94).combined(with: .opacity))
                 } else if hovering {
-                    shape.fill(DS.Palette.hover).padding(.horizontal, -DS.Space.s)
+                    shape.fill(DS.Palette.hover).padding(.horizontal, -DS.Space.s + inset).padding(.vertical, inset)
+                }
+            }
+            .overlay {
+                // Around the whole row, where an ordinary row's key ends; the key sits inside it, so the
+                // dashes run around it on the dark sidebar, in the ghost's amber whether or not selected.
+                if ghost {
+                    RoundedRectangle(cornerRadius: DS.Radius.medium + DS.Size.ghostKeyInset, style: .continuous)
+                        .strokeBorder(DS.Tint.ghost.opacity(selected ? 0.8 : 0.55), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .padding(.horizontal, -DS.Space.s)
+                        .padding(.vertical, 1)
+                        .allowsHitTesting(false)
                 }
             }
             .contentShape(shape)
@@ -452,7 +491,7 @@ struct SidebarRowChrome: ViewModifier {
 }
 
 extension View {
-    func sidebarRow(selected: Bool) -> some View { modifier(SidebarRowChrome(selected: selected)) }
+    func sidebarRow(selected: Bool, ghost: Bool = false) -> some View { modifier(SidebarRowChrome(selected: selected, ghost: ghost)) }
 }
 /// Section title in the sidebar. All of them share one quiet style; a tint
 /// and icon are only for ghosts.

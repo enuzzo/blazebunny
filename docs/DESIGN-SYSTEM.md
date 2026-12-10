@@ -101,9 +101,18 @@ Dark window `#0C0D0F`. Text uses the system levels so it adapts to Increase Cont
 | `Tint.midjourney` | #ADB8FF | source Midjourney, only where it is named |
 | `Tint.stableDiffusion` | #8ED6A0 | source Stable Diffusion |
 | `Tint.camera` | #7CCFE3 | source camera |
+| `Tint.openAI` | #7FDCC4 | source OpenAI (from Content Credentials, "looks like") |
+| `Tint.google` | #C9E27A | source Google AI (idem) |
+| `Tint.firefly` | #E59BE8 | source Firefly (idem) |
+| `Tint.otherAI` | #A9B4C2 | another AI tool named by its Content Credentials |
 | `Tint.ghost` | #F2B861 | ghosts only |
 | `Tint.warning` | #F57361 | offline / needs attention |
 | `Tint.fill` | 0.15 | opacity of every tinted fill |
+
+The four credential tints (2026-12-10) sit on hues no other tint used: mint between the camera's cyan and
+Stable Diffusion's green, lime between that green and the ghost's amber, orchid between the library's violet
+and the location rose, and a steel grey. A first try (gold, lilac, peach) fell on the ghost's amber and the
+library's violet. Read every source tint through `DS.Tint.source(_:)`.
 
 Rules: one accent at a time; a source tint appears only where that source is named; status shows by
 exception (the connected-drive icon is neutral, the offline one is coral); a group label that is not a
@@ -208,6 +217,10 @@ from the index), and it never sits over the grid, opens by itself or asks for an
   the image stepping 4 pt back, source badge 18 pt with a 10 pt glyph (`DS.Size.thumbnail*`, `monthHeader`,
   `selectionRing`, `selectionInset`, `cellBadge`). Popovers 280 / 360 pt wide, sheets 380.
 - Hairline borders at 9% white; one accent at a time; ghost tint (amber) only for ghosts.
+- A ghost's dashes always run **around** what they mark, never along its edge (owner, 2026-12-10: on the
+  selected ghost row they ran over the ivory key's border and cut into it). The sidebar row's dashes sit
+  where an ordinary row's key ends and the ivory key shrinks 3 pt inside them (`Size.ghostKeyInset`); the
+  well's outline sits outside the well with concentric corners; the badge's dashes are its own border.
 - Charts: the gauge is 144 wide (`DS.Size.gauge`: its 41 ticks still read as ticks, and the caption
   keeps half the inspector) with an 8 pt arc (`gaugeStroke`); thin bars are 4 pt (`dataBarHeight`);
   the dot in front of a named share is 6 (`chartDot`); percentages sit in a 32 pt column

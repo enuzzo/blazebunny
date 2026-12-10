@@ -254,7 +254,8 @@ extension LibraryIndex {
             """, [id]) { r in
                 let state = r.int(5)
                 var meta: ItemMetadata?
-                if state == 1 {
+                // Read, or read and due a new read: what was stored shows until then.
+                if state == 1 || state == Int64(Self.metaDueAgain) {
                     meta = ItemMetadata(width: r.intOrNil(6), height: r.intOrNil(7),
                                         createdAt: r.double(8).map { Date(timeIntervalSince1970: $0) },
                                         createdSource: CreatedSource(rawValue: r.string(9) ?? "") ?? .file,

@@ -74,15 +74,15 @@ struct GhostBadge: View {
 }
 
 extension View {
-    /// Dashed outline in the ghost tint, drawn inside the view's bounds.
-    /// When active the content is also padded inside the outline (more at the top, where the
-    /// title sits) so nothing touches the dashes.
+    /// Dashed outline in the ghost tint, drawn around the view (`radius` is the view's own corner).
+    /// When active the content is padded inside the outline (more at the top, where the title sits)
+    /// so nothing touches the dashes, and the outline's corners are concentric with the view's.
     func ghostOutline(_ active: Bool, radius: CGFloat = DS.Radius.large, inset: CGFloat = 3) -> some View {
         padding(active ? EdgeInsets(top: DS.Space.m + 2, leading: DS.Space.s, bottom: DS.Space.s, trailing: DS.Space.s)
                        : EdgeInsets())
         .overlay {
             if active {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                RoundedRectangle(cornerRadius: radius + DS.Space.s - inset, style: .continuous)
                     .strokeBorder(DS.Tint.ghost.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [7, 5]))
                     .padding(inset)
                     .allowsHitTesting(false)

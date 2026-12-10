@@ -29,7 +29,8 @@ struct InspectorView: View {
                         else if m.source == .camera, let e = m.camera?.exposureSummary { exposureAction(e) }
                         if let p = prompt, !p.parameters.isEmpty { midjourneySection(p) }
                         if let g = m.generator { generationSection(g) }
-                        if let c = m.camera, m.source == .camera { cameraSection(c) }
+                        // An AI edit of a photo keeps the camera's data.
+                        if let c = m.camera, m.source == .camera || m.source.isFromCredentials { cameraSection(c) }
                     } else if d.metadataFailed {
                         Label("Could not read this file.", systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
                     } else {
@@ -37,6 +38,8 @@ struct InspectorView: View {
                     }
                     fileSection(d)
                     actions
+                    AllMetadataSection(itemID: d.id, mtime: d.mtime, url: model.originalURL(d.relPath), kind: d.kind, online: model.isOnline,
+                                       sourceTint: DS.Tint.source(d.metadata?.source))
                 }
                 .padding(DS.Space.l)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,14 +60,15 @@ struct InspectorView: View {
 
     func header(_ m: ItemMetadata, hasPrompt: Bool) -> some View {
         HStack(spacing: DS.Space.s) {
-            Label(m.source.title, systemImage: m.source.symbol)
+            // Content Credentials are read, not verified: the badge says what the image looks like.
+            Label(badgeTitle(m.source), systemImage: m.source.symbol)
                 .dsText(.metaStrong)
                 .padding(.horizontal, DS.Space.s)
                 .frame(height: DS.Size.badge)
                 .sunk(radius: DS.Radius.inner, fill: DS.Palette.track)
                 .foregroundStyle(sourceTint(m.source))
                 .onTapGesture { model.addFilter(.source, m.source.rawValue) }
-                .help("Show only \(m.source.title) images")
+                .help(badgeHelp(m.source))
             Spacer()
             if hasPrompt || m.camera != nil {
                 Text("Click a value to filter").dsText(.meta).foregroundStyle(.secondary)
@@ -72,13 +76,26 @@ struct InspectorView: View {
         }
     }
 
-    func sourceTint(_ s: ItemSource) -> Color {
+    func badgeTitle(_ s: ItemSource) -> String {
         switch s {
-        case .midjourney: return DS.Tint.midjourney
-        case .stableDiffusion: return DS.Tint.stableDiffusion
-        case .camera: return DS.Tint.camera
-        default: return .secondary
+        case .otherAI: return "Looks AI-made"
+        default: return s.isFromCredentials ? "Looks like \(s.title)" : s.title
         }
+    }
+
+    func badgeHelp(_ s: ItemSource) -> String {
+        switch s {
+        case .otherAI:
+            return "Its Content Credentials say an AI tool made it, one Blazebunny does not name (read, not verified). Click to show only these images."
+        default:
+            return s.isFromCredentials
+                ? "Its Content Credentials or IPTC data name \(s.title) (read, not verified). Click to show only these images."
+                : "Show only \(s.title) images"
+        }
+    }
+
+    func sourceTint(_ s: ItemSource) -> Color {
+        DS.Tint.source(s) ?? .secondary
     }
 
     func promptSection(_ m: ItemMetadata, _ text: String, hasParameters: Bool) -> some View {

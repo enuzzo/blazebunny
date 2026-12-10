@@ -44,7 +44,7 @@ enum BuiltInView: String, CaseIterable, Identifiable {
         switch self {
         case .all: break
         case .recent: f.dateFrom = Calendar.current.date(byAdding: .day, value: -30, to: Date())
-        case .generated: f.sources = [.midjourney, .stableDiffusion]
+        case .generated: f.sources = ItemSource.generated
         case .photos: f.sources = [.camera]
         case .screenshots: f.sources = [.screenshot]
         }

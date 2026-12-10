@@ -462,8 +462,47 @@ public final class LibraryIndex: @unchecked Sendable {
 
     // MARK: - Metadata
 
+    /// `meta_state` values: 0 pending, 1 read, 2 failed, 3 read but due a new read (after a detection
+    /// update): its stored metadata keeps showing, and a failed re-read keeps it.
+    static let metaDueAgain = 3
+
+    /// The version of source detection the stored metadata was read with. 2 added Content
+    /// Credentials (OpenAI, Google, Firefly, other AI) and the PNG walker that skips large chunks.
+    static let detectionVersion = 2
+
+    /// Once per library, after an update of the detection: images read before it whose source may
+    /// read differently now are read again by the scan (their thumbnails and, until then, their stored
+    /// metadata stay). Only those that can change: no known source, Midjourney by its XMP mark only,
+    /// photos of phones that sign C2PA or with an AI or C2PA mark in their XMP, and PNGs that failed on
+    /// a large chunk (those had nothing stored, so they are plain pending). Runs in the scan, off the
+    /// main thread, once the folder is known to be reachable. Returns how many.
+    @discardableResult
+    public func queueDetectionUpdate() throws -> Int {
+        try sync {
+            var version = 1
+            try db.query("SELECT value FROM library WHERE key = 'detection_version'") { version = Int($0.string(0) ?? "1") ?? 1 }
+            guard version < Self.detectionVersion else { return 0 }
+            var changed = 0
+            try db.transaction {
+                try db.run("""
+                UPDATE items SET meta_state = \(Self.metaDueAgain)
+                WHERE meta_state = 1 AND kind IN ('png', 'jpeg', 'webp') AND (
+                         source = 'unknown'
+                      OR (source = 'midjourney' AND (prompt_raw IS NULL OR prompt_raw = ''))
+                      OR (source = 'camera' AND (camera LIKE 'Google%' OR camera LIKE 'Samsung%'
+                                                 OR xmp LIKE '%c2pa%' OR xmp LIKE '%AlgorithmicMedia%')))
+                """)
+                changed = Int(db.changes)
+                try db.run("UPDATE items SET meta_state = 0 WHERE meta_state = 2 AND kind = 'png'")
+                changed += Int(db.changes)
+                try db.run("INSERT OR REPLACE INTO library(key, value) VALUES('detection_version', ?)", [String(Self.detectionVersion)])
+            }
+            return changed
+        }
+    }
+
     public func pendingMetadata(limit: Int) throws -> [PendingItem] {
-        try pending(state: "meta_state", limit: limit)
+        try pending(state: "meta_state", limit: limit, alsoDue: true)
     }
 
     public func saveMetadata(id: Int64, _ m: ItemMetadata?) throws {
@@ -477,7 +516,11 @@ public final class LibraryIndex: @unchecked Sendable {
             try db.transaction {
                 for (id, m) in batch {
                     guard let m else {
-                        try db.run("UPDATE items SET meta_state = 2, source = 'unknown' WHERE id = ?", [id])
+                        // A re-read that fails keeps what was read before (its source included).
+                        try db.run("""
+                        UPDATE items SET source = CASE WHEN meta_state = \(Self.metaDueAgain) THEN source ELSE 'unknown' END,
+                          meta_state = CASE WHEN meta_state = \(Self.metaDueAgain) THEN 1 ELSE 2 END WHERE id = ?
+                        """, [id])
                         continue
                     }
                     let p = m.prompt
@@ -608,10 +651,11 @@ public final class LibraryIndex: @unchecked Sendable {
         }
     }
 
-    private func pending(state: String, limit: Int) throws -> [PendingItem] {
+    private func pending(state: String, limit: Int, alsoDue: Bool = false) throws -> [PendingItem] {
         try sync {
             var out: [PendingItem] = []
-            try db.query("SELECT id, rel_path, kind, file_mtime FROM items WHERE \(state) = 0 ORDER BY id LIMIT ?", [limit]) { r in
+            let which = alsoDue ? "\(state) IN (0, \(Self.metaDueAgain))" : "\(state) = 0"
+            try db.query("SELECT id, rel_path, kind, file_mtime FROM items WHERE \(which) ORDER BY id LIMIT ?", [limit]) { r in
                 out.append(PendingItem(id: r.int(0), relPath: r.string(1)!, kind: ItemKind(rawValue: r.string(2)!) ?? .other, mtime: r.double(3) ?? 0))
             }
             return out

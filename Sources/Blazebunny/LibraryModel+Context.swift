@@ -67,7 +67,7 @@ extension LibraryModel {
         switch view {
         case .all: return nil
         case .recent: return ("Nothing Recent", view.symbol, "No image in \(library) is dated in the last 30 days.")
-        case .generated: return ("No Generated Images", view.symbol, "No image in \(library) carries a prompt from Midjourney or Stable Diffusion.")
+        case .generated: return ("No Generated Images", view.symbol, "No image in \(library) carries a prompt from Midjourney or Stable Diffusion, or Content Credentials of an AI tool.")
         case .photos: return ("No Photos", view.symbol, "No image in \(library) carries camera data.")
         case .screenshots: return ("No Screenshots", view.symbol, "No image in \(library) was recognised as a screenshot.")
         }

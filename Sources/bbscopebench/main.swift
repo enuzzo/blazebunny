@@ -96,6 +96,8 @@ func report(_ label: String, _ v: Double, budget: Double? = nil) {
     print(String(format: "%-52@ %8.2f ms  %@", label as NSString, v, flag as NSString))
 }
 
+// Opening the index again, as selecting a library does on the main thread (no migration due).
+report("open the index (no migration)", try best { _ = try LibraryIndex(url: dir.appendingPathComponent("index.sqlite")) })
 report("tree build (\(try idx.directoryTree().count) folders)", try best { _ = try idx.directoryTree() }, budget: 34)
 report("dir lookup by path", try best { _ = try idx.dirID(forPath: "Project 42/Batch 3") })
 // What the app does when a folder is selected.
@@ -212,5 +214,13 @@ if CommandLine.arguments.contains("--placeholders") {
     report("grid reload, source filter, whole library", try best { try gridReload(nil, mj, nil) }, budget: 100)
     report("first 400 rows, whole library", try best { _ = try idx.items(limit: 400) }, budget: 50)
 }
+
+// Once per library after a detection update, in the scan (off the main thread): a pass over every row.
+var queued = 0
+report("queue the detection update (once per library)", try best {
+    try idx.setValue("1", forKey: "detection_version")
+    queued = try idx.queueDetectionUpdate()
+})
+print("  \(queued) rows queued for a new read")
 
 if CommandLine.arguments.contains("--extra") { try runContentionBench(index: idx, count: count, directory: dir, prompts: (0..<64).map(demoPrompt), xmp: xmpPacket) }

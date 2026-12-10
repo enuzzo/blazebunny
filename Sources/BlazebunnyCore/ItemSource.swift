@@ -1,31 +1,52 @@
 import Foundation
 
 /// Where an image comes from, detected from its embedded metadata.
+/// OpenAI, Google, Firefly and "other AI" come from Content Credentials (C2PA) or IPTC marks: they say
+/// what an image looks like it came from, not a verified fact (see `ContentCredentials`).
 public enum ItemSource: String, Codable, CaseIterable, Sendable, Hashable {
-    case camera, midjourney, stableDiffusion, screenshot, unknown
+    case camera, midjourney, stableDiffusion, openAI, google, firefly, otherAI, screenshot, unknown
 
     public var title: String {
         switch self {
         case .camera: return "Camera"
         case .midjourney: return "Midjourney"
         case .stableDiffusion: return "Stable Diffusion"
+        case .openAI: return "OpenAI"
+        case .google: return "Google AI"
+        case .firefly: return "Firefly"
+        case .otherAI: return "Other AI"
         case .screenshot: return "Screenshot"
         case .unknown: return "Unknown"
         }
     }
 
-    /// SF Symbol name.
+    /// SF Symbol name. Generic shapes, never a company's mark.
     public var symbol: String {
         switch self {
         case .camera: return "camera"
         case .midjourney: return "sparkle"
         case .stableDiffusion: return "wand.and.sparkles"
+        case .openAI: return "bubble.left.and.text.bubble.right"
+        case .google: return "circle.hexagongrid"
+        case .firefly: return "paintbrush.pointed"
+        case .otherAI: return "cpu"
         case .screenshot: return "macwindow"
         case .unknown: return "questionmark.square.dashed"
         }
     }
 
-    public var isGenerated: Bool { self == .midjourney || self == .stableDiffusion }
+    public var isGenerated: Bool {
+        switch self {
+        case .midjourney, .stableDiffusion, .openAI, .google, .firefly, .otherAI: return true
+        case .camera, .screenshot, .unknown: return false
+        }
+    }
+
+    /// Detected from Content Credentials or IPTC marks, so only "looks like".
+    public var isFromCredentials: Bool { self == .openAI || self == .google || self == .firefly || self == .otherAI }
+
+    /// Every source that is AI-made.
+    public static var generated: Set<ItemSource> { Set(allCases.filter(\.isGenerated)) }
 }
 
 /// Generation settings of a Stable Diffusion / ComfyUI image.

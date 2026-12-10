@@ -90,7 +90,8 @@ public struct ItemMetadata: Sendable, Equatable {
         self.xmp = xmp
         self.camera = camera
         self.generator = generator
-        self.source = source ?? MetadataReader.guessSource(promptRaw: promptRaw, camera: camera, generator: generator, xmp: xmp)
+        self.source = source ?? MetadataReader.guessSource(promptRaw: promptRaw, camera: camera, generator: generator, xmp: xmp,
+                                                            credentials: nil)
     }
 
     /// Parsed Midjourney prompt, only for Midjourney images.
@@ -140,16 +141,21 @@ public enum MetadataReader {
         case .mp4, .mov:
             return ItemMetadata(createdAt: fileDate, createdSource: .file, source: .unknown)
         default:
-            return try fromImageIO(url: url, fileDate: fileDate)
+            return try fromImageIO(url: url, kind: kind, fileDate: fileDate)
         }
     }
 
-    static func guessSource(promptRaw: String?, camera: CameraInfo?, generator: GeneratorInfo?, xmp: String?) -> ItemSource {
+    /// Midjourney and Stable Diffusion rules come first (their own text says so); then what Content
+    /// Credentials say (`credentials`, from `ContentCredentials.maker`), before camera and screenshot,
+    /// because an AI edit of a photo keeps the camera's EXIF.
+    static func guessSource(promptRaw: String?, camera: CameraInfo?, generator: GeneratorInfo?, xmp: String?,
+                            credentials: ItemSource?) -> ItemSource {
         if generator != nil { return .stableDiffusion }
         if let p = promptRaw, !p.isEmpty {
             if p.range(of: #"Job ID:\s*[0-9a-fA-F-]{8,}"#, options: .regularExpression) != nil { return .midjourney }
             if p.range(of: #"(^|\s)--(ar|v|niji|stylize|s|raw|sref|cref|chaos|q|style)\b"#, options: .regularExpression) != nil { return .midjourney }
         }
+        if let credentials { return credentials }
         if let x = xmp, x.range(of: "Screenshot", options: .caseInsensitive) != nil { return .screenshot }
         if camera?.camera != nil { return .camera }
         if let x = xmp, x.contains("trainedAlgorithmicMedia") { return .midjourney }
@@ -171,7 +177,8 @@ public enum MetadataReader {
         } else {
             m.promptRaw = info.text["Description"]
         }
-        m.source = guessSource(promptRaw: m.promptRaw, camera: nil, generator: m.generator, xmp: m.xmp)
+        m.source = guessSource(promptRaw: m.promptRaw, camera: nil, generator: m.generator, xmp: m.xmp,
+                               credentials: ContentCredentials.maker(c2pa: info.c2pa, xmp: m.xmp, credit: info.text["Credit"]))
         if let s = info.text["Creation Time"], let d = PNGDate.parse(s) {
             m.createdAt = d
             m.createdSource = .pngText
@@ -185,7 +192,7 @@ public enum MetadataReader {
         return m
     }
 
-    static func fromImageIO(url: URL, fileDate: Date) throws -> ItemMetadata {
+    static func fromImageIO(url: URL, kind: ItemKind = .other, fileDate: Date) throws -> ItemMetadata {
         let opts = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let src = CGImageSourceCreateWithURL(url as CFURL, opts),
               let props = CGImageSourceCopyPropertiesAtIndex(src, 0, opts) as? [CFString: Any]
@@ -223,12 +230,15 @@ public enum MetadataReader {
                                   focalLength: exif?[kCGImagePropertyExifFocalLength] as? Double)
         }
         let userComment = exif?[kCGImagePropertyExifUserComment] as? String
-        if userComment?.localizedCaseInsensitiveContains("screenshot") == true {
+        let credit = iptc?[kCGImagePropertyIPTCCredit] as? String
+        let credentials = ContentCredentials.maker(c2pa: ContentCredentials.manifest(url: url, kind: kind), xmp: m.xmp, credit: credit,
+                                                   hasCamera: m.camera?.camera != nil)
+        if credentials == nil, userComment?.localizedCaseInsensitiveContains("screenshot") == true {
             m.source = .screenshot
         } else {
-            m.source = guessSource(promptRaw: m.promptRaw, camera: m.camera, generator: nil, xmp: m.xmp)
+            m.source = guessSource(promptRaw: m.promptRaw, camera: m.camera, generator: nil, xmp: m.xmp, credentials: credentials)
         }
-        if m.source == .camera || m.source == .screenshot, m.promptRaw != nil, m.source != .midjourney {
+        if m.source == .camera || m.source == .screenshot || (m.source.isFromCredentials && m.camera != nil), m.promptRaw != nil {
             m.promptRaw = nil  // camera descriptions are captions, not prompts
         }
 

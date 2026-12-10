@@ -112,6 +112,9 @@ public final class FolderScanner: @unchecked Sendable {
         if listingIsTrustworthy, !gone.isEmpty { try index.deleteFiles(relPaths: gone) }
         if listingIsTrustworthy { try index.removeDirectories(keeping: Set(listing.dirs)) }
 
+        // Images read by an older detection that may now read differently are read again, once, and
+        // only when the folder is really there (an unplugged disk must not leave them half done).
+        if listingIsTrustworthy { try index.queueDetectionUpdate() }
         var counts = try index.counts()
         p.total = counts.total
         p.metadataDone = counts.metadataDone + counts.metadataFailed
